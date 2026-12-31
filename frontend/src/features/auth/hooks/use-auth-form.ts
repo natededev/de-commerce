@@ -1,11 +1,9 @@
-// useAuthForm: Custom hook for authentication form logic and validation (login/register)
-
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-import { toast } from '@/hooks/use-toast';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -40,9 +38,8 @@ export function useAuthForm(mode: Mode) {
     try {
       if (mode === 'login') {
         await login({ email: data.email, password: data.password });
-        toast({ title: 'Login successful', description: 'Welcome back!' });
+        toast.success('Login successful — welcome back!');
       } else {
-        // Submit registration
         if (data.email && data.password && 'name' in data && data.name) {
           const registerData = {
             email: data.email,
@@ -51,21 +48,18 @@ export function useAuthForm(mode: Mode) {
           };
           const result = await register(registerData);
           
-          // Check if email confirmation is required
           if (!result.token) {
-            toast({ 
-              title: 'Registration successful!', 
-              description: 'Please check your email and click the confirmation link to activate your account.' 
+            toast.success('Registration successful — check your email', {
+              description:
+                'Click the confirmation link in your inbox to activate your account.',
             });
           } else {
-            toast({ title: 'Account created', description: 'Welcome!' });
+            toast.success('Account created — welcome!');
           }
         }
       }
       reset();
     } catch (err: unknown) {
-      // Log the full error for debugging
-       
       console.error('Auth error:', err);
       let message = 'Authentication failed';
       if (

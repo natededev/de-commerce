@@ -1,72 +1,49 @@
-/**
- * Authentication Context Provider
- *
- * Manages global authentication state and provides authentication-related
- * functions throughout the application. This context handles:
- * - User session management and persistence
- * - Login, register, and logout operations
- * - Token validation and automatic session restoration
- * - Loading states and error handling for auth operations
- *
- * The provider automatically checks for existing sessions on mount
- * and provides a centralized way to manage user authentication state.
- */
-
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { User, LoginCredentials, RegisterCredentials } from '@/types';
-import { toast } from '@/lib/toast';
 import { AuthContext } from './auth-context';
 import {
   login as loginService,
   register as registerService,
   validateToken as validateTokenService,
   logout as logoutService,
+  fetchCurrentUser,
 } from '@/features/auth/services/auth-service';
 
-/**
- * AuthProvider Component
- *
- * Wraps the application with authentication context and provides
- * authentication state and methods to all child components.
- */
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  // Authentication state
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  /**
-   * Session Restoration Effect
-   *
-   * Checks for existing authentication token on component mount
-   * and validates it with the backend to restore user session.
-   */
   useEffect(() => {
     setIsLoading(true);
-    validateTokenService().then(user => {
-      if (user) setUser(user);
-      setIsLoading(false);
-    });
+    validateTokenService()
+      .then(user => {
+        if (user) setUser(user);
+      })
+      .catch(err => {
+        // Stay logged out when restore fails; details in development only.
+        if (import.meta.env.DEV) {
+          console.warn('Session restore failed:', err);
+        }
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   }, []);
 
-  /**
-   * Login Function
-   *
-   * Handles user login with credentials, stores the authentication token,
-   * and updates the user state. Provides user feedback via toast notifications.
-   */
   const login = useCallback(async (credentials: LoginCredentials) => {
     setIsLoading(true);
     setError(null);
     try {
       const { user } = await loginService(credentials);
       setUser(user);
-      toast('Welcome back! You have successfully logged in.');
     } catch (err) {
-      setError('Login failed');
-      toast.error('Login failed. Please check your credentials and try again.');
+      // Surface the specific reason (wrong password, unconfirmed email, …).
+      setError(
+        err instanceof Error && err.message ? err.message : 'Login failed'
+      );
       if (import.meta.env.DEV) {
         console.error('AuthContext login error:', err);
       }
@@ -75,43 +52,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
-  /**
-   * Register Function
-   *
-   * Handles user registration with credentials. If email confirmation is required,
-   * the user will not be logged in automatically and must confirm their email first.
-   */
   const register = useCallback(async (credentials: RegisterCredentials) => {
     setIsLoading(true);
     setError(null);
     try {
       const { user, token } = await registerService(credentials);
-      
-      // If token is provided, user is immediately authenticated
+
+      // If a token is provided the user is immediately authenticated;
+      // otherwise email confirmation is required (messaging lives in the
+      // auth form hook, which owns user-facing toasts).
       if (token) {
         setUser(user);
-        toast.success('Account created! Welcome to our store.');
-      } else {
-        // Email confirmation required - user is not logged in yet
-        toast.success('Account created! Please check your email to confirm your account.');
       }
-      
+
       return { user, token };
     } catch (err) {
-      setError('Registration failed');
-      toast.error('Registration failed. Please try again.');
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Registration failed'
+      );
       throw err;
     } finally {
       setIsLoading(false);
     }
   }, []);
 
-  /**
-   * Logout Function
-   *
-   * Clears the user session, removes the authentication token,
-   * and resets the user state. Provides user feedback via toast notifications.
-   */
   const logout = useCallback(async () => {
     try {
       await logoutService();
@@ -120,15 +86,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
     setUser(null);
     setError(null);
-    toast('You have been successfully logged out.');
   }, []);
 
   /**
-   * Context Value
-   *
-   * Memoized context value to prevent unnecessary re-renders
-   * of consuming components when the context hasn't changed.
+   * Re-read the authoritative profile from the backend (public.users)
+   * and update local state (used after profile updates in Settings).
    */
+  const refreshUser = useCallback(async () => {
+    try {
+      const profile = await fetchCurrentUser();
+      setUser(profile);
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        console.warn('Failed to refresh user profile:', err);
+      }
+    }
+  }, []);
+
   const contextValue = useMemo(
     () => ({
       user,
@@ -137,8 +111,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       login,
       register,
       logout,
+      refreshUser,
     }),
-    [user, isLoading, error, login, register, logout]
+    [user, isLoading, error, login, register, logout, refreshUser]
   );
 
   return (

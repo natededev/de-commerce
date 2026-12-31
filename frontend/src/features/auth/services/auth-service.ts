@@ -1,32 +1,8 @@
-/**
- * Authentication Service - Backend API Integration
- *
- * Provides authentication-related API functions for user management.
- * This service handles:
- * - User login and registration
- * - Token validation and session management
- * - Logout functionality
- *
- * The service provides authentication functionality by communicating
- * with the backend API for user management and session handling.
- */
-
 import { User, LoginCredentials, RegisterCredentials } from '@/types';
 import { supabase } from '@/lib/supabaseClient';
+import { apiClient } from '@/lib/api';
 
-/**
- * Error Logging Utility
- *
- * Centralized error logging that respects environment settings.
- * In development, logs to console. In production, could be sent to
- * error tracking services.
- */
-
-/**
- * Validate Authentication Token (Supabase session restore)
- *
- * Checks if a Supabase session exists and returns the user if valid.
- */
+/** Restore the session from an existing Supabase session, if any. */
 export async function validateToken(): Promise<User | null> {
   const session = supabase.auth.getSession ? (await supabase.auth.getSession()).data.session : null;
   if (session && session.user) {
@@ -42,9 +18,6 @@ export async function validateToken(): Promise<User | null> {
   return null;
 }
 
-/**
- * User Login (Supabase)
- */
 export async function login(credentials: LoginCredentials): Promise<{ user: User; token: string }> {
   const { data, error } = await supabase.auth.signInWithPassword({
     email: credentials.email,
@@ -64,9 +37,6 @@ export async function login(credentials: LoginCredentials): Promise<{ user: User
   return { user, token: data.session.access_token };
 }
 
-/**
- * User Registration (Supabase)
- */
 export async function register(credentials: RegisterCredentials): Promise<{ user: User; token: string }> {
   const { data, error } = await supabase.auth.signUp({
     email: credentials.email,
@@ -79,9 +49,9 @@ export async function register(credentials: RegisterCredentials): Promise<{ user
     throw new Error(error?.message || 'Registration failed');
   }
   
-  // Handle case where email confirmation is required
+  // No session means email confirmation is still pending; an empty token
+  // signals that to callers.
   if (!data.session) {
-    // If no session, user needs to confirm their email
     const user: User = {
       id: data.user.id,
       email: data.user.email || '',
@@ -90,7 +60,6 @@ export async function register(credentials: RegisterCredentials): Promise<{ user
       createdAt: data.user.created_at,
       updatedAt: data.user.updated_at || data.user.created_at,
     };
-    // Return empty token since user needs to confirm email first
     return { user, token: '' };
   }
   
@@ -105,9 +74,20 @@ export async function register(credentials: RegisterCredentials): Promise<{ user
   return { user, token: data.session.access_token };
 }
 
-/**
- * User Logout (Supabase)
- */
 export async function logout(): Promise<void> {
   await supabase.auth.signOut();
+}
+
+/**
+ * Fetch the authoritative profile from the backend (public.users mirror).
+ */
+export async function fetchCurrentUser(): Promise<User> {
+  return apiClient.get<User>('/users/me');
+}
+
+/**
+ * Update the display name via the backend (service-role protected).
+ */
+export async function updateProfileName(name: string): Promise<User> {
+  return apiClient.patch<User>('/users/me', { name });
 }

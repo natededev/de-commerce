@@ -17,6 +17,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { RequireAuth } from '@/components/RequireAuth';
 
 // Context Providers - Global state management
 import { AuthProvider } from '@/contexts/AuthContext';
@@ -111,16 +112,34 @@ const App: React.FC = () => {
                           element={<ProductDetail />}
                         />
                         <Route path="/cart" element={<Cart />} />
-                        <Route path="/checkout" element={<Checkout />} />
+                        <Route
+                          path="/checkout"
+                          element={
+                            <RequireAuth>
+                              <Checkout />
+                            </RequireAuth>
+                          }
+                        />
                         <Route
                           path="/orders/:id"
-                          element={<OrderConfirmation />}
+                          element={
+                            <RequireAuth>
+                              <OrderConfirmation />
+                            </RequireAuth>
+                          }
                         />
                         <Route path="/login" element={<Login />} />
                         <Route path="/register" element={<Register />} />
                         <Route path="/about" element={<About />} />
                         <Route path="/contact" element={<Contact />} />
-                        <Route path="/settings" element={<Settings />} />
+                        <Route
+                          path="/settings"
+                          element={
+                            <RequireAuth>
+                              <Settings />
+                            </RequireAuth>
+                          }
+                        />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
                     </Suspense>
