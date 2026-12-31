@@ -1,9 +1,9 @@
-// Products page: displays product list, search, filter, and category selection
-// Import site-wide config for branding and SEO
-// Custom hook for debounced value (for search input)
-// Main products page layout
-import { useState, useEffect } from 'react';
+// Products page: search (synced to ?q= for shareable links), category filter
+// (from the dedicated categories endpoint), and server-driven product list.
+
+import { useState, useEffect, Suspense, lazy } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -13,13 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Suspense, lazy } from 'react';
 const ProductList = lazy(() =>
   import('@/features/products/components/ProductList').then(m => ({
     default: m.ProductList,
   }))
 );
-import { useProducts } from '@/features/products/hooks/use-products';
+import { getCategories } from '@/features/products/services/product-service';
 import { siteConfig } from '@/config/site';
 
 function useDebouncedValue<T>(value: T, delay: number): T {
@@ -32,10 +31,41 @@ function useDebouncedValue<T>(value: T, delay: number): T {
 }
 
 const Products: React.FC = () => {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get('q') ?? '';
+
+  const [searchInput, setSearchInput] = useState(urlQuery);
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const debouncedSearch = useDebouncedValue(searchQuery, 300);
-  const { categories } = useProducts();
+  const [categories, setCategories] = useState<string[]>([]);
+
+  const debouncedSearch = useDebouncedValue(searchInput, 300);
+
+  // Keep the URL in sync with the debounced search so links are shareable.
+  useEffect(() => {
+    const current = searchParams.get('q') ?? '';
+    if (debouncedSearch !== current) {
+      setSearchParams(
+        debouncedSearch ? { q: debouncedSearch } : {},
+        { replace: true }
+      );
+    }
+  }, [debouncedSearch, searchParams, setSearchParams]);
+
+  // Categories come from the dedicated endpoint — the complete list, not
+  // just whatever appears on page one of products.
+  useEffect(() => {
+    let active = true;
+    getCategories()
+      .then(list => {
+        if (active) setCategories([...list].sort());
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <>
@@ -45,25 +75,6 @@ const Products: React.FC = () => {
           name="description"
           content="Browse all products available at DE-Commerce."
         />
-        <meta name="author" content={siteConfig.company.name} />
-        <meta property="og:title" content={`Products | ${siteConfig.name}`} />
-        <meta
-          property="og:description"
-          content="Browse all products available at DE-Commerce."
-        />
-        <meta property="og:type" content="website" />
-        <meta property="og:image" content={siteConfig.ogImage} />
-        <meta property="og:url" content={siteConfig.url + '/products'} />
-        <meta property="og:site_name" content={siteConfig.name} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`Products | ${siteConfig.name}`} />
-        <meta
-          name="twitter:description"
-          content="Browse all products available at DE-Commerce."
-        />
-        <meta name="twitter:image" content={siteConfig.ogImage} />
-        <meta name="twitter:site" content={siteConfig.seo.twitter.site} />
-        <meta name="twitter:creator" content={siteConfig.seo.twitter.handle} />
       </Helmet>
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
@@ -73,22 +84,24 @@ const Products: React.FC = () => {
           </p>
         </div>
 
-        {/* Search and Filter Bar */}
         <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row gap-4">
-          <div className="flex-1 relative">
+          <form
+            className="flex-1 relative"
+            onSubmit={e => e.preventDefault()}
+            autoComplete="off"
+          >
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <form autoComplete="off">
-              <Input
-                id="product-search"
-                name="search"
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="pl-10 h-12"
-                autoComplete="off"
-              />
-            </form>
-          </div>
+            <Input
+              id="product-search"
+              name="search"
+              placeholder="Search products..."
+              value={searchInput}
+              onChange={e => setSearchInput(e.target.value)}
+              className="pl-10 h-12"
+              autoComplete="off"
+              aria-label="Search products"
+            />
+          </form>
 
           <Select value={selectedCategory} onValueChange={setSelectedCategory}>
             <SelectTrigger
@@ -109,7 +122,6 @@ const Products: React.FC = () => {
           </Select>
         </div>
 
-        {/* Product List */}
         <div style={{ minHeight: 600 }}>
           <Suspense
             fallback={

@@ -1,6 +1,8 @@
-// ProductList: Component for displaying a list/grid of products with filtering and sorting
+// ProductList: displays products with server-driven pagination, sorting,
+// and client-side stock filtering.
 
-import React, { useState, useMemo } from 'react';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import { ProductCard } from '@/features/products/components/ProductCard';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,32 +18,34 @@ import { ProductListSkeleton } from '@/components/ui/loading-skeleton';
 interface ProductListProps {
   searchQuery?: string;
   category?: string;
+  /** Overrides the default page size (12) — used by focused lists. */
+  pageSize?: number;
+  /**
+   * Featured mode: renders a real server slice (see pageSize) without the
+   * sort/filter toolbar or pagination controls — used on the home page.
+   */
+  featured?: boolean;
 }
 
 export const ProductList: React.FC<ProductListProps> = ({
   searchQuery = '',
   category = '',
+  pageSize,
+  featured = false,
 }) => {
-  const { products, loading, error, sortBy, setSortBy, filterBy, setFilterBy } =
-    useProducts(searchQuery, category);
-
-  const [page, setPage] = useState(1);
-  const productsPerPage = 12;
-
-  // Memoize pagination calculations
-  const { totalPages, paginatedProducts } = useMemo(() => {
-    const totalPages = Math.ceil(products.length / productsPerPage);
-    const paginatedProducts = products.slice(
-      (page - 1) * productsPerPage,
-      page * productsPerPage
-    );
-    return { totalPages, paginatedProducts };
-  }, [products, page, productsPerPage]);
-
-  // Reset page when products change
-  React.useEffect(() => {
-    setPage(1);
-  }, [products.length]);
+  const {
+    products,
+    total,
+    totalPages,
+    page,
+    setPage,
+    sortBy,
+    setSortBy,
+    filterBy,
+    setFilterBy,
+    loading,
+    error,
+  } = useProducts(searchQuery, category, pageSize ? { pageSize } : undefined);
 
   if (loading) {
     return <ProductListSkeleton count={8} />;
@@ -71,9 +75,9 @@ export const ProductList: React.FC<ProductListProps> = ({
             Failed to load products: {error}
           </p>
           <Button asChild variant="outline">
-            <a href="/products" aria-label="Try Again">
+            <Link to="/products" aria-label="Try Again">
               Try Again
-            </a>
+            </Link>
           </Button>
         </div>
       </div>
@@ -82,8 +86,9 @@ export const ProductList: React.FC<ProductListProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Filters and Sort */}
-      <div className="flex flex-col sm:flex-row gap-4 items-center justify-between px-4 sm:px-0 w-full">
+      {/* Filters and Sort — hidden in featured mode (home page slice) */}
+      {!featured && (
+        <div className="flex flex-col sm:flex-row gap-4 items-center justify-between px-4 sm:px-0 w-full">
         <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-4 w-full sm:w-auto">
           <Select value={sortBy} onValueChange={setSortBy}>
             <SelectTrigger
@@ -120,11 +125,11 @@ export const ProductList: React.FC<ProductListProps> = ({
         </div>
 
         <div className="text-sm text-muted-foreground w-full sm:w-auto text-center sm:text-right px-1">
-          {products.length} products found
+          {total} products found
         </div>
-      </div>
+        </div>
+      )}
 
-      {/* Products Grid */}
       {products.length === 0 ? (
         <div className="text-center py-12">
           <div className="flex flex-col items-center mb-4">
@@ -148,24 +153,22 @@ export const ProductList: React.FC<ProductListProps> = ({
               No products found matching your criteria.
             </p>
             <Button asChild variant="outline">
-              <a href="/products" aria-label="Reset Filters">
+              <Link to="/products" aria-label="Reset Filters">
                 Reset Filters
-              </a>
+              </Link>
             </Button>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
-          {paginatedProducts.map(product => (
-            <ProductCard
-              key={product.id}
-              product={{ ...product, image: product.image }}
-            />
+          {products.map(product => (
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
       )}
-      {/* Pagination Controls */}
-      {totalPages > 1 && (
+
+      {/* Pagination Controls — driven by the server-side total (hidden in featured mode) */}
+      {!featured && totalPages > 1 && (
         <div className="flex justify-center gap-2 mt-6">
           <Button
             variant="outline"

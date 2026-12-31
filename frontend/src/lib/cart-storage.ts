@@ -1,16 +1,7 @@
 import { Cart } from '@/types';
 
-/**
- * Cart Storage Utility
- * 
- * Handles localStorage operations for cart persistence.
- * Separated from context for better testing and reusability.
- */
-
-// Local storage key for cart
 const CART_STORAGE_KEY = 'de-commerce:cart';
 
-// Default empty cart
 export const EMPTY_CART: Cart = {
   id: '',
   userId: '',
@@ -30,7 +21,8 @@ export function loadLocalCart(): Cart {
     const saved = localStorage.getItem(CART_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      // Validate that the parsed object has the expected structure
+      // Shape-check before trusting stored data — schema may have changed
+      // between app versions.
       if (parsed && typeof parsed === 'object' && Array.isArray(parsed.items)) {
         return parsed;
       }

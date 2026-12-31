@@ -1,17 +1,19 @@
-// product-service: Product-related API calls for fetching products, categories, etc.
-
 import { Product } from '@/types';
 import { apiClient } from '@/lib/api';
 import { siteConfig } from '@/config/site';
 
-/**
- * Error Logging Utility
- */
 const logError = (message: string, error: unknown) => {
   if (siteConfig.development.enableDebugLogs) {
     console.warn(`${message}:`, error);
   }
 };
+
+export interface ProductsResult {
+  data: Product[];
+  total?: number;
+  page?: number;
+  limit?: number;
+}
 
 export async function getProducts(params?: {
   search?: string;
@@ -19,7 +21,7 @@ export async function getProducts(params?: {
   sortBy?: string;
   page?: number;
   limit?: number;
-}): Promise<Product[]> {
+}): Promise<ProductsResult> {
   try {
     const queryParams = new URLSearchParams();
     if (params?.search) queryParams.append('search', params.search);
@@ -29,8 +31,9 @@ export async function getProducts(params?: {
     if (params?.limit) queryParams.append('limit', params.limit.toString());
 
     const endpoint = `/products${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
-    const products = await apiClient.get<Product[]>(endpoint);
-    return products;
+    // getWithMeta also surfaces the server-computed `total` so pagination
+    // can be driven by the database instead of a truncated first page.
+    return await apiClient.getWithMeta<Product[]>(endpoint);
   } catch (error) {
     logError('Failed to fetch products', error);
     throw error;
@@ -49,28 +52,12 @@ export async function getProduct(id: string): Promise<Product> {
 
 export async function getCategories(): Promise<string[]> {
   try {
-    const response = await apiClient.get<{ data: string[] }>(
-      '/products/categories'
-    );
-    // The API client returns the backend JSON directly
-    const backendResponse = response as unknown as { data: string[] };
-    return backendResponse.data;
+    // apiClient unwraps the `{ success, data }` envelope, so this resolves
+    // to the categories array itself.
+    const categories = await apiClient.get<string[]>('/products/categories');
+    return Array.isArray(categories) ? categories : [];
   } catch (error) {
     logError('Failed to fetch categories', error);
-    throw error;
-  }
-}
-
-export async function searchProducts(query: string): Promise<Product[]> {
-  try {
-    const response = await apiClient.get<{ data: Product[] }>(
-      `/products/search?q=${encodeURIComponent(query)}`
-    );
-    // The API client returns the backend JSON directly
-    const backendResponse = response as unknown as { data: Product[] };
-    return backendResponse.data;
-  } catch (error) {
-    logError('Failed to search products', error);
     throw error;
   }
 }

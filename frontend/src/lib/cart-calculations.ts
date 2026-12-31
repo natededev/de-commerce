@@ -1,31 +1,23 @@
 import { Cart, CartItem, Product } from '@/types';
 
-/**
- * Cart Calculations Utility
- * 
- * Pure functions for cart calculations, separated from context for reusability.
- * These functions have no side effects and can be easily tested.
- */
+// Pure cart math, kept out of the context so it has no side effects and is
+// trivially testable.
 
-/**
- * Calculate cart totals from items
- */
 export function calculateCartTotals(items: CartItem[]): { total: number; itemCount: number } {
-  const total = items.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
-    0
-  );
+  // Round to cents to avoid float drift (e.g., 0.1 + 0.2).
+  const total =
+    Math.round(
+      items.reduce((sum, item) => sum + item.product.price * item.quantity, 0) *
+        100
+    ) / 100;
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  
+
   return { total, itemCount };
 }
 
-/**
- * Update cart with new totals
- */
 export function updateCartTotals(cart: Cart, items: CartItem[]): Cart {
   const { total, itemCount } = calculateCartTotals(items);
-  
+
   return {
     ...cart,
     items,
@@ -35,9 +27,6 @@ export function updateCartTotals(cart: Cart, items: CartItem[]): Cart {
   };
 }
 
-/**
- * Add item to cart items array
- */
 export function addItemToCartItems(
   currentItems: CartItem[],
   product: Product,
@@ -70,9 +59,6 @@ export function addItemToCartItems(
   }
 }
 
-/**
- * Remove item from cart items array
- */
 export function removeItemFromCartItems(
   currentItems: CartItem[],
   productId: string
@@ -80,9 +66,6 @@ export function removeItemFromCartItems(
   return currentItems.filter(item => item.product.id !== productId);
 }
 
-/**
- * Update item quantity in cart items array
- */
 export function updateItemQuantityInCartItems(
   currentItems: CartItem[],
   productId: string,
@@ -97,4 +80,35 @@ export function updateItemQuantityInCartItems(
       ? { ...item, quantity }
       : item
   );
+}
+
+/**
+ * Merge server cart items with local (guest) items at login.
+ *
+ * Server items keep their identity and come first; quantities are summed
+ * per product so nothing the shopper added while logged out is lost.
+ */
+export function mergeCartItems(
+  serverItems: CartItem[],
+  localItems: CartItem[]
+): CartItem[] {
+  const byProduct = new Map<string, CartItem>();
+
+  for (const item of serverItems) {
+    byProduct.set(item.product.id, item);
+  }
+
+  for (const item of localItems) {
+    const existing = byProduct.get(item.product.id);
+    if (existing) {
+      byProduct.set(item.product.id, {
+        ...existing,
+        quantity: existing.quantity + item.quantity,
+      });
+    } else {
+      byProduct.set(item.product.id, item);
+    }
+  }
+
+  return Array.from(byProduct.values());
 }

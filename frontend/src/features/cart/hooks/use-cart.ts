@@ -1,5 +1,3 @@
-// useCart: Custom hook for accessing cart context
-
 import { useContext } from 'react';
 import { CartContext } from '@/contexts/cart-context';
 

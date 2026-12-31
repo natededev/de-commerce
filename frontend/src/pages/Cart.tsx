@@ -1,33 +1,28 @@
-// Cart page: displays user's shopping cart, items, and checkout actions
-
 import React, { lazy } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCart } from '@/features/cart/hooks/use-cart';
 import { CartItem } from '@/features/cart/components/CartItem';
 import { calculateShipping } from '@/lib/site-utils';
-import { PriceDisplay } from '@/components/currency/CurrencySelector';
+import { formatCurrency } from '@/lib/currency';
 import { siteConfig } from '@/config/site';
-import { useToast } from '@/components/ui/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 const Toaster = lazy(() => import('@/components/ui/sonner').then(m => ({ default: m.Toaster })));
 
 const Cart: React.FC = () => {
+  const navigate = useNavigate();
   const { cart, clearCart, isLoading, error } = useCart();
-  const { toast } = useToast();
   const subtotal = cart.total;
   const shipping = calculateShipping(subtotal);
   const total = subtotal + shipping;
 
   React.useEffect(() => {
     if (error) {
-      toast({
-        title: 'Cart Error',
-        description: error,
-        variant: 'destructive',
-      });
+      toast.error('Cart error', { description: error });
     }
-  }, [error, toast]);
+  }, [error]);
 
   if (isLoading) {
     return (
@@ -70,9 +65,9 @@ const Cart: React.FC = () => {
             Your cart is empty. Start shopping to add items.
           </p>
           <Button asChild>
-            <a href="/products" aria-label="Continue Shopping">
+            <Link to="/products" aria-label="Continue Shopping">
               Continue Shopping
-            </a>
+            </Link>
           </Button>
         </div>
       </div>
@@ -94,7 +89,6 @@ const Cart: React.FC = () => {
             className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8"
             style={{ minHeight: 400 }}
           >
-            {/* Cart Items */}
             <div className="lg:col-span-2 space-y-4">
               {cart.items.map(item => (
                 <CartItem key={item.id} item={item} />
@@ -112,38 +106,43 @@ const Cart: React.FC = () => {
                   Clear Cart
                 </Button>
                 <Button asChild disabled={isLoading}>
-                  <a href="/products" aria-label="Continue Shopping">
+                  <Link to="/products" aria-label="Continue Shopping">
                     Continue Shopping
-                  </a>
+                  </Link>
                 </Button>
               </div>
             </div>
-            {/* Order Summary */}
             <div className="lg:col-span-1">
-              <div className="bg-card border border-border rounded-lg p-4 sm:p-6 sticky top-4">
+              {/* Sticky offset clears the sticky header (top bar + 5rem bar) */}
+              <div className="bg-card border border-border rounded-lg p-4 sm:p-6 lg:sticky lg:top-28">
                 <h2 className="text-xl font-semibold mb-4">Order Summary</h2>
                 <div className="space-y-3">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Subtotal</span>
-                    <span><PriceDisplay amount={subtotal} /></span>
+                    <span>{formatCurrency(subtotal)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Shipping</span>
                     <span>
-                      {shipping === 0 ? 'Free' : <PriceDisplay amount={shipping} />}
+                      {shipping === 0 ? 'Free' : formatCurrency(shipping)}
                     </span>
                   </div>
                   <Separator />
                   <div className="flex justify-between text-lg font-semibold">
                     <span>Total</span>
-                    <span><PriceDisplay amount={total} /></span>
+                    <span>{formatCurrency(total)}</span>
                   </div>
                 </div>
-                <Button className="w-full mt-6" size="lg">
+                <Button
+                  className="w-full mt-6"
+                  size="lg"
+                  onClick={() => navigate('/checkout')}
+                >
                   Proceed to Checkout
                 </Button>
                 <p className="text-xs text-muted-foreground mt-4 text-center">
-                  Free shipping on orders over <PriceDisplay amount={siteConfig.shipping.freeShippingThreshold} />
+                  Free shipping on orders over{' '}
+                  {formatCurrency(siteConfig.shipping.freeShippingThreshold)}
                 </p>
               </div>
             </div>

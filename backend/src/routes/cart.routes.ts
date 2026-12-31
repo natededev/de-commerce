@@ -1,14 +1,14 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { CartService } from '../services/cart.service.js';
 import { verifySupabaseJWT } from '../middleware/supabase-jwt.js';
+import { sendRouteError } from '../middleware/error-handler.js';
 import { body, param, validationResult } from 'express-validator';
 
 const router = Router();
 
-// Validation middleware
 const validateAddToCart = [
   body('productId').notEmpty(),
-  body('quantity').isInt({ min: 1 }),
+  body('quantity').isInt({ min: 1, max: 99 }).withMessage('Quantity must be between 1 and 99'),
 ];
 
 const validateUpdateQuantity = [
@@ -16,7 +16,6 @@ const validateUpdateQuantity = [
   body('quantity').isInt({ min: 0 }),
 ];
 
-// Helper function to handle validation errors
 const handleValidationErrors = (
   req: Request,
   res: Response,
@@ -34,10 +33,9 @@ const handleValidationErrors = (
   next();
 };
 
-// Validation middleware for cart sync
 const validateCartSync = [
   body().isObject(),
-  body('items').isArray(),
+  body('items').isArray({ max: 50 }).withMessage('Cart cannot exceed 50 items'),
   body('items.*.product.id').notEmpty().withMessage('Product ID is required'),
   body('items.*.quantity').isInt({ min: 1 }).withMessage('Quantity must be at least 1'),
   body('total').isNumeric(),
@@ -63,12 +61,7 @@ router.post('/sync', verifySupabaseJWT, validateCartSync, handleValidationErrors
       data: syncedCart,
     });
   } catch (err) {
-    console.error('Cart sync error:', err);
-    res.status(500).json({
-      success: false,
-      error: 'Failed to sync cart',
-      details: err instanceof Error ? err.message : String(err),
-    });
+    sendRouteError(res, err, 'Failed to sync cart');
   }
 });
 
@@ -85,17 +78,16 @@ router.get('/', verifySupabaseJWT, async (req: Request, res: Response) => {
       return;
     }
     
-    const cart = await CartService.getOrCreateActiveCart(req.user.id);
+    // Read-only: returns an empty cart if none exists yet — creating rows is
+    // a side effect reserved for mutations, not GETs.
+    const cart = await CartService.getActiveCart(req.user.id);
 
     res.json({
       success: true,
       data: cart,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to fetch cart',
-    });
+    sendRouteError(res, error, 'Failed to fetch cart');
   }
 });
 
@@ -132,11 +124,7 @@ router.post(
         message: 'Item added to cart successfully',
       });
     } catch (error) {
-      res.status(400).json({
-        success: false,
-        error:
-          error instanceof Error ? error.message : 'Failed to add item to cart',
-      });
+      sendRouteError(res, error, 'Failed to add item to cart');
     }
   }
 );
@@ -175,11 +163,7 @@ router.put(
         message: quantity > 0 ? 'Cart item updated successfully' : 'Item removed from cart',
       });
     } catch (error) {
-      res.status(400).json({
-        success: false,
-        error:
-          error instanceof Error ? error.message : 'Failed to update cart item',
-      });
+      sendRouteError(res, error, 'Failed to update cart item');
     }
   }
 );
@@ -208,13 +192,7 @@ router.delete(
         message: 'Item removed from cart successfully',
       });
     } catch (error) {
-      res.status(400).json({
-        success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Failed to remove item from cart',
-      });
+      sendRouteError(res, error, 'Failed to remove item from cart');
     }
   }
 );
@@ -240,10 +218,7 @@ router.delete('/:cartId', verifySupabaseJWT, async (req: Request, res: Response)
       message: 'Cart cleared successfully',
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to clear cart',
-    });
+    sendRouteError(res, error, 'Failed to clear cart');
   }
 });
 

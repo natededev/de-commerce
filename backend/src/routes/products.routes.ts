@@ -2,11 +2,11 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { ProductService } from '../services/product.service.js';
 import { verifySupabaseJWT } from '../middleware/supabase-jwt.js';
 import { requireAdmin } from '../middleware/auth.js';
+import { sendRouteError } from '../middleware/error-handler.js';
 import { body, query, validationResult } from 'express-validator';
 
 const router = Router();
 
-// Validation middleware
 const validateProduct = [
   body('name').trim().isLength({ min: 2 }),
   body('description').trim().isLength({ min: 10 }),
@@ -28,11 +28,14 @@ const validateProductUpdate = [
 const validateQueryParams = [
   query('page').optional().isInt({ min: 1 }),
   query('limit').optional().isInt({ min: 1, max: 100 }),
+  query('search').optional().isString().trim().isLength({ max: 100 }),
+  query('sortBy')
+    .optional()
+    .isIn(['name', 'price_asc', 'price_desc', 'rating_desc']),
   query('minPrice').optional().isFloat({ min: 0 }),
   query('maxPrice').optional().isFloat({ min: 0 }),
 ];
 
-// Helper function to handle validation errors
 const handleValidationErrors = (
   req: Request,
   res: Response,
@@ -46,7 +49,7 @@ const handleValidationErrors = (
       details: errors.array(),
     });
   }
-  return next(); // Ensure all code paths return
+  return next();
 };
 
 // @route   GET /api/products
@@ -65,6 +68,7 @@ router.get(
         limit = 10,
         category,
         search,
+        sortBy,
         minPrice,
         maxPrice,
       } = req.query;
@@ -75,7 +79,8 @@ router.get(
         category as string,
         search as string,
         minPrice ? Number(minPrice) : undefined,
-        maxPrice ? Number(maxPrice) : undefined
+        maxPrice ? Number(maxPrice) : undefined,
+        sortBy as string | undefined
       );
 
       res.json({
@@ -83,11 +88,7 @@ router.get(
         ...result,
       });
     } catch (error) {
-      res.status(500).json({
-        success: false,
-        error:
-          error instanceof Error ? error.message : 'Failed to fetch products',
-      });
+      sendRouteError(res, error, 'Failed to fetch products');
     } finally {
       console.log(`[PERF] GET /api/products took ${Date.now() - start}ms`);
     }
@@ -108,11 +109,7 @@ router.get('/categories', async (_req: Request, res: Response) => {
       data: categories,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error:
-        error instanceof Error ? error.message : 'Failed to fetch categories',
-    });
+    sendRouteError(res, error, 'Failed to fetch categories');
   } finally {
     console.log(
       `[PERF] GET /api/products/categories took ${Date.now() - start}ms`
@@ -133,10 +130,7 @@ router.get('/:id', async (req: Request, res: Response) => {
       data: product,
     });
   } catch (error) {
-    res.status(404).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Product not found',
-    });
+    sendRouteError(res, error, 'Failed to fetch product');
   } finally {
     console.log(`[PERF] GET /api/products/:id took ${Date.now() - start}ms`);
   }
@@ -162,11 +156,7 @@ router.post(
         message: 'Product created successfully',
       });
     } catch (error) {
-      res.status(400).json({
-        success: false,
-        error:
-          error instanceof Error ? error.message : 'Failed to create product',
-      });
+      sendRouteError(res, error, 'Failed to create product');
     } finally {
       console.log(`[PERF] POST /api/products took ${Date.now() - start}ms`);
     }
@@ -196,11 +186,7 @@ router.put(
         message: 'Product updated successfully',
       });
     } catch (error) {
-      res.status(400).json({
-        success: false,
-        error:
-          error instanceof Error ? error.message : 'Failed to update product',
-      });
+      sendRouteError(res, error, 'Failed to update product');
     } finally {
       console.log(`[PERF] PUT /api/products/:id took ${Date.now() - start}ms`);
     }
@@ -224,11 +210,7 @@ router.delete(
         message: 'Product deleted successfully',
       });
     } catch (error) {
-      res.status(400).json({
-        success: false,
-        error:
-          error instanceof Error ? error.message : 'Failed to delete product',
-      });
+      sendRouteError(res, error, 'Failed to delete product');
     } finally {
       console.log(
         `[PERF] DELETE /api/products/:id took ${Date.now() - start}ms`

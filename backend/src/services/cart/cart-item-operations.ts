@@ -1,16 +1,6 @@
 import { supabase } from '../../config/database.js';
 
-/**
- * Cart Items Operations Module
- * 
- * Handles database operations specifically for cart items.
- * Separated from main cart service for better organization.
- */
-
 export class CartItemOperations {
-  /**
-   * Get existing cart item
-   */
   static async getExistingCartItem(cartId: string, productId: string) {
     const { data: existing, error: existingError } = await supabase
       .from('cart_items')
@@ -23,9 +13,6 @@ export class CartItemOperations {
     return existing;
   }
 
-  /**
-   * Update cart item quantity
-   */
   static async updateCartItemQuantity(cartId: string, productId: string, quantity: number): Promise<void> {
     const { error: updateError } = await supabase
       .from('cart_items')
@@ -36,9 +23,6 @@ export class CartItemOperations {
     if (updateError) throw updateError;
   }
 
-  /**
-   * Insert new cart item
-   */
   static async insertCartItem(cartId: string, productId: string, quantity: number): Promise<void> {
     const { error: insertError } = await supabase
       .from('cart_items')
@@ -51,9 +35,6 @@ export class CartItemOperations {
     if (insertError) throw insertError;
   }
 
-  /**
-   * Remove cart item
-   */
   static async removeCartItem(cartId: string, productId: string): Promise<void> {
     const { error: deleteError } = await supabase
       .from('cart_items')
@@ -64,9 +45,6 @@ export class CartItemOperations {
     if (deleteError) throw deleteError;
   }
 
-  /**
-   * Bulk insert cart items for sync
-   */
   static async bulkInsertCartItems(cartId: string, items: Array<{ product: { id: string }, quantity: number }>): Promise<void> {
     const { error: insertError } = await supabase
       .from('cart_items')

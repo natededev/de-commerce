@@ -1,78 +1,52 @@
 import { supabase } from '@/lib/supabaseClient';
-/**
- * API Client - Centralized HTTP Client Configuration
- *
- * Provides a centralized HTTP client for making API requests to the backend.
- * This module handles:
- * - Base URL configuration and environment-based settings
- * - Authentication token management
- * - Request/response interceptors and error handling
- * - HTTP method abstractions (GET, POST, PUT, DELETE, PATCH)
- * - Request timeout and retry logic
- *
- * The client automatically includes authentication headers when available
- * and provides consistent error handling across all API calls.
- */
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
     'https://localhost:3000/api';
 
-/**
- * API Configuration Interface
- *
- * Defines the structure for API client configuration including
- * base URL, timeout settings, and default headers.
- */
 interface ApiConfig {
   baseURL: string;
   timeout: number;
   headers: Record<string, string>;
 }
 
-// Import the backend response types
 import { ApiResponse, ValidationError } from '@/types';
 import { siteConfig } from '@/config/site';
 
-/**
- * Error Logging Utility
- *
- * Centralized error logging that respects environment settings.
- * In development, logs to console. In production, could be sent to
- * error tracking services like Sentry or LogRocket.
- */
 const logError = (message: string, error: unknown) => {
   if (siteConfig.development.enableDebugLogs) {
     console.warn(`${message}:`, error);
   }
-  // In production, this could be sent to an error tracking service
 };
 
 /**
- * API Client Class
- *
- * Main HTTP client that handles all API communication with the backend.
- * Provides methods for different HTTP verbs and handles authentication,
- * error handling, and request configuration.
+ * API Error — carries the HTTP status so callers can react to specific
+ * failures (e.g., 401 → "session expired") with the right UX.
  */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status?: number
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 class ApiClient {
   private config: ApiConfig;
 
   constructor() {
     this.config = {
       baseURL: API_BASE_URL,
-      timeout: 10000, // 10 seconds
+      timeout: 10000,
       headers: {
         'Content-Type': 'application/json',
       },
     };
   }
 
-  /**
-   * Get Supabase JWT (access token)
-   *
-   * Retrieves the current Supabase session's access token.
-   */
+  /** Current Supabase access token, attached as a Bearer header when present. */
   private async getAuthToken(): Promise<string | null> {
     try {
       const { data } = await supabase.auth.getSession();
@@ -83,22 +57,15 @@ class ApiClient {
   }
 
   /**
-   * Core Request Method
-   *
-   * Handles all HTTP requests with consistent configuration:
-   * - URL construction with base URL
-   * - Authentication header injection
-   * - Request timeout handling
-   * - Response parsing and error handling
-   *
-   * @param endpoint - API endpoint path (e.g., '/auth/login')
-   * @param options - Fetch API options (method, body, headers, etc.)
-   * @returns Promise with typed API response
+   * Core Request — returns the full API envelope so callers that need list
+   * metadata (pagination totals) can access it. Typed methods unwrap `data`.
    */
-  private async request<T>(
+  private async send<T>(
     endpoint: string,
     options: RequestInit = {}
-  ): Promise<T> {
+  ): Promise<
+    ApiResponse<T> & { total?: number; page?: number; limit?: number }
+  > {
     const url = `${this.config.baseURL}${endpoint}`;
     const token = await this.getAuthToken();
 
@@ -115,14 +82,11 @@ class ApiClient {
     try {
       const response = await fetch(url, config);
 
-      // Check if response is ok before trying to parse JSON
       if (!response.ok) {
-        // Try to parse error response as JSON, fallback to text
         let errorMessage: string;
         try {
           const errorData = await response.json();
           if (errorData.details && Array.isArray(errorData.details)) {
-            // Handle validation errors
             const validationErrors = errorData.details.map((err: ValidationError) => err.msg).join(', ');
             errorMessage = `Validation failed: ${validationErrors}`;
           } else {
@@ -132,51 +96,59 @@ class ApiClient {
               `HTTP error! status: ${response.status}`;
           }
         } catch {
-          // If JSON parsing fails, get the text content
           const errorText = await response.text();
           errorMessage = errorText || `HTTP error! status: ${response.status}`;
         }
-        throw new Error(errorMessage);
+        throw new ApiError(errorMessage, response.status);
       }
 
-      // Try to parse successful response as JSON
-      let data: ApiResponse<T>;
+      let data: ApiResponse<T> & { total?: number; page?: number; limit?: number };
       try {
         data = await response.json();
       } catch {
-        throw new Error('Invalid JSON response from server');
+        throw new ApiError('Invalid JSON response from server', response.status);
       }
 
       if (!data.success) {
-        throw new Error(data.error || 'Request failed');
+        throw new ApiError(data.error || 'Request failed', response.status);
       }
 
-      return data.data as T;
+      return data;
     } catch (error) {
       logError('API request failed', error);
       throw error;
     }
   }
 
+  /** Unwraps the `{ success, data }` envelope into the data payload. */
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<T> {
+    const envelope = await this.send<T>(endpoint, options);
+    return envelope.data as T;
+  }
+
   /**
-   * GET Request Method
-   *
-   * Performs HTTP GET requests for retrieving data.
-   * @param endpoint - API endpoint path
-   * @returns Promise with typed response data
+   * GET that also surfaces list metadata (total/page/limit) from the
+   * response envelope — used by paginated lists.
    */
+  async getWithMeta<T>(
+    endpoint: string
+  ): Promise<{ data: T; total?: number; page?: number; limit?: number }> {
+    const envelope = await this.send<T[]>(endpoint, { method: 'GET' });
+    return {
+      data: (envelope.data ?? []) as T,
+      total: envelope.total,
+      page: envelope.page,
+      limit: envelope.limit,
+    };
+  }
+
   async get<T>(endpoint: string): Promise<T> {
     return this.request<T>(endpoint, { method: 'GET' });
   }
 
-  /**
-   * POST Request Method
-   *
-   * Performs HTTP POST requests for creating new resources.
-   * @param endpoint - API endpoint path
-   * @param data - Request body data (optional)
-   * @returns Promise with typed response data
-   */
   async post<T>(endpoint: string, data?: unknown): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'POST',
@@ -184,14 +156,6 @@ class ApiClient {
     });
   }
 
-  /**
-   * PUT Request Method
-   *
-   * Performs HTTP PUT requests for updating existing resources.
-   * @param endpoint - API endpoint path
-   * @param data - Request body data (optional)
-   * @returns Promise with typed response data
-   */
   async put<T>(endpoint: string, data?: unknown): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'PUT',
@@ -199,25 +163,10 @@ class ApiClient {
     });
   }
 
-  /**
-   * DELETE Request Method
-   *
-   * Performs HTTP DELETE requests for removing resources.
-   * @param endpoint - API endpoint path
-   * @returns Promise with typed response data
-   */
   async delete<T>(endpoint: string): Promise<T> {
     return this.request<T>(endpoint, { method: 'DELETE' });
   }
 
-  /**
-   * PATCH Request Method
-   *
-   * Performs HTTP PATCH requests for partial resource updates.
-   * @param endpoint - API endpoint path
-   * @param data - Request body data (optional)
-   * @returns Promise with typed response data
-   */
   async patch<T>(endpoint: string, data?: unknown): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'PATCH',
@@ -226,8 +175,6 @@ class ApiClient {
   }
 }
 
-// Export singleton instance for consistent usage across the app
 export const apiClient = new ApiClient();
 
-// Export types for use in other files
 export type { ApiResponse, ApiConfig };

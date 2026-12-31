@@ -54,6 +54,17 @@ export const Header: React.FC = () => {
 
   const cartItemCount = getItemCount();
   const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = React.useState('');
+
+  // Header search submits to /products?q=… so results are shareable and the
+  // products page stays the single place that runs searches.
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    navigate(`/products?q=${encodeURIComponent(q)}`);
+    setSearchQuery('');
+  };
 
   // Close user menu when clicking outside
   React.useEffect(() => {
@@ -207,7 +218,10 @@ export const Header: React.FC = () => {
 
           {/* Search Bar */}
           {/* Desktop search bar with focus animation */}
-          <div className="hidden md:flex flex-1 max-w-lg mx-8">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="hidden md:flex flex-1 max-w-lg mx-8"
+          >
             <div
               className={`relative w-full transition-all duration-200 ${isSearchFocused ? 'scale-105' : ''}`}
             >
@@ -218,13 +232,15 @@ export const Header: React.FC = () => {
             placeholder="Search for premium products..."
             className="w-full pl-12 pr-4 h-12 rounded-full border-2 transition-colors"
             aria-label="Search products"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
             onFocus={() => setIsSearchFocused(true)}
             onBlur={() => setIsSearchFocused(false)}
           />
               {/* Search icon */}
               <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
             </div>
-          </div>
+          </form>
 
           {/* Right Side Actions */}
           {/* Cart, user menu, and mobile menu button */}
@@ -338,7 +354,7 @@ export const Header: React.FC = () => {
             </nav>
             {/* Mobile search bar and auth buttons */}
             <div className="space-y-4">
-              <div className="relative">
+              <form onSubmit={handleSearchSubmit} className="relative">
                 <Input
                   id="header-search-mobile"
                   name="search"
@@ -346,6 +362,8 @@ export const Header: React.FC = () => {
                   placeholder="Search for premium products..."
                   className="w-full pl-12 pr-4 h-12 rounded-full border-2 transition-colors"
                   aria-label="Search products"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
                 />
                 <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
               </div>

@@ -1,96 +1,103 @@
-// useProducts: Custom hook for fetching, filtering, and sorting products
+// useProducts: fetches products with SERVER-driven pagination and sorting.
+// The backend owns the total count and page window; stock filtering stays
+// client-side within the current page.
 
 import { useEffect, useState, useMemo } from 'react';
 import { Product } from '@/types';
 import { getProducts } from '@/features/products/services/product-service';
 
-export function useProducts(searchQuery = '', category = '') {
-  // Initialize products as an empty array
+const DEFAULT_PAGE_SIZE = 12;
+
+// Frontend sort values map 1:1 to backend sortBy keys.
+const SORT_PARAMS: Record<string, string> = {
+  name: 'name',
+  'price-low': 'price_asc',
+  'price-high': 'price_desc',
+  rating: 'rating_desc',
+};
+
+export function useProducts(
+  searchQuery = '',
+  category = '',
+  options?: { pageSize?: number }
+) {
+  const pageSize = options?.pageSize ?? DEFAULT_PAGE_SIZE;
+
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState('name');
   const [filterBy, setFilterBy] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Any change to the query resets back to the first page.
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, category, sortBy]);
 
   useEffect(() => {
-    let isMounted = true;
+    let active = true;
     setLoading(true);
     setError(null);
 
     const fetchProducts = async () => {
       try {
-        // Convert frontend sort values to backend sort parameters
-        const sortParam =
-          {
-            name: 'name',
-            'price-low': 'price_asc',
-            'price-high': 'price_desc',
-            rating: 'rating_desc',
-          }[sortBy] || 'name';
-
-        const fetchedProducts = await getProducts({
+        const result = await getProducts({
           search: searchQuery,
           category: category !== 'all' ? category : undefined,
-          sortBy: sortParam,
+          sortBy: SORT_PARAMS[sortBy] ?? 'name',
+          page,
+          limit: pageSize,
         });
 
-        if (isMounted) {
-          // Ensure we always set an array, even if the API returns null/undefined
-          setProducts(Array.isArray(fetchedProducts) ? fetchedProducts : []);
-        }
+        if (!active) return;
+        const list = Array.isArray(result.data) ? result.data : [];
+        setProducts(list);
+        setTotal(typeof result.total === 'number' ? result.total : list.length);
       } catch (err) {
-        if (isMounted) {
-          setError(
-            err instanceof Error ? err.message : 'Failed to load products'
-          );
-          // Ensure products is an empty array on error
-          setProducts([]);
-        }
+        if (!active) return;
+        setError(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Failed to load products'
+        );
+        setProducts([]);
+        setTotal(0);
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     };
 
     fetchProducts();
 
     return () => {
-      isMounted = false;
+      active = false;
     };
-  }, [searchQuery, category, sortBy]);
+  }, [searchQuery, category, sortBy, page, pageSize]);
 
   const filteredProducts = useMemo(() => {
-    // Ensure we're working with an array
     const productsArray = Array.isArray(products) ? products : [];
-
     if (filterBy === 'in-stock') {
       return productsArray.filter(product => product.inStock);
-    } else if (filterBy === 'out-of-stock') {
+    }
+    if (filterBy === 'out-of-stock') {
       return productsArray.filter(product => !product.inStock);
     }
-
     return productsArray;
   }, [products, filterBy]);
 
-  const categories = useMemo(() => {
-    // Ensure we're working with an array
-    const productsArray = Array.isArray(products) ? products : [];
-    const uniqueCategories = Array.from(
-      new Set(productsArray.map(p => p.category))
-    );
-    return uniqueCategories.sort();
-  }, [products]);
-
   return {
     products: filteredProducts,
-    loading,
-    error,
-    categories,
+    total,
+    totalPages: Math.ceil(total / pageSize),
+    page,
+    setPage,
     sortBy,
     setSortBy,
     filterBy,
     setFilterBy,
-    totalProducts: products.length,
+    loading,
+    error,
   };
 }

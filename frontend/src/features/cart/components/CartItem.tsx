@@ -1,7 +1,5 @@
-// CartItem: Component for displaying and managing a single cart item in the cart
-
 import React from 'react';
-import { PriceDisplay } from '@/components/currency/CurrencySelector';
+import { formatCurrency } from '@/lib/currency';
 import { Minus, Plus, X } from 'lucide-react';
 import { CartItem as CartItemType } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -23,23 +21,13 @@ const CartItemComponent: React.FC<CartItemProps> = ({ item }) => {
   return (
     <div className="flex flex-col sm:flex-row items-center sm:items-start space-y-4 sm:space-y-0 sm:space-x-4 p-4 border border-border/40 rounded-lg">
       <div className="w-16 h-16 sm:w-20 sm:h-20 bg-muted rounded-lg overflow-hidden flex-shrink-0">
-        <picture>
-          <source
-            srcSet={item.product.image.replace(/\.jpg|\.png/, '.avif')}
-            type="image/avif"
-          />
-          <source
-            srcSet={item.product.image.replace(/\.jpg|\.png/, '.webp')}
-            type="image/webp"
-          />
-          <img
-            src={item.product.image}
-            alt={item.product.name}
-            className="w-full h-full object-cover"
-            loading="lazy"
-            decoding="async"
-          />
-        </picture>
+        <img
+          src={item.product.image}
+          alt={item.product.name}
+          className="w-full h-full object-cover"
+          loading="lazy"
+          decoding="async"
+        />
       </div>
       <div className="flex-1 min-w-0 w-full">
         <h3 className="font-medium text-sm truncate">{item.product.name}</h3>
@@ -48,7 +36,7 @@ const CartItemComponent: React.FC<CartItemProps> = ({ item }) => {
         </p>
         <div className="flex items-center mt-1">
           <span className="text-sm font-semibold text-price">
-            <PriceDisplay amount={item.product.price} />
+            {formatCurrency(item.product.price)}
           </span>
           <span className="text-xs text-muted-foreground ml-2">each</span>
         </div>
@@ -81,7 +69,7 @@ const CartItemComponent: React.FC<CartItemProps> = ({ item }) => {
       </div>
       <div className="flex flex-col items-end justify-between h-full ml-0 sm:ml-4 mt-2 sm:mt-0">
         <div className="font-semibold text-sm">
-          <PriceDisplay amount={item.product.price * item.quantity} />
+          {formatCurrency(item.product.price * item.quantity)}
         </div>
         <Button
           variant="ghost"

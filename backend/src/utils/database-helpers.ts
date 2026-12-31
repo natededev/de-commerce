@@ -1,19 +1,6 @@
 import { supabase } from '../config/database.js';
 
-/**
- * Database Query Helpers
- * 
- * Reusable query builders and common database operations.
- * Reduces code duplication and improves maintainability.
- */
-
-/**
- * Product query builder
- */
 export class ProductQueries {
-  /**
-   * Get product with stock validation
-   */
   static async getProductWithStock(productId: string) {
     const { data, error } = await supabase
       .from('products')
@@ -25,30 +12,24 @@ export class ProductQueries {
     return data;
   }
 
-  /**
-   * Get product categories
-   */
   static async getDistinctCategories() {
     const { data, error } = await supabase
       .from('products')
       .select('category');
 
     if (error) throw error;
-    
-    // Extract unique categories
+
     return Array.from(
       new Set((data as { category: string }[]).map(cat => cat.category))
     );
   }
 
-  /**
-   * Build filtered product query
-   */
   static buildFilteredQuery(filters: {
     category?: string;
     search?: string;
     minPrice?: number;
     maxPrice?: number;
+    sortBy?: string;
   }) {
     let query = supabase.from('products').select('*', { count: 'exact' });
 
@@ -62,20 +43,28 @@ export class ProductQueries {
       query = query.lte('price', filters.maxPrice);
     }
     if (filters.search) {
-      query = query.ilike('name', `%${filters.search}%`);
+      // Escape LIKE metacharacters so user input can't inject wildcards
+      // (% and _) into the pattern.
+      const escaped = filters.search.replace(/[\\%_]/g, char => `\\${char}`);
+      query = query.ilike('name', `%${escaped}%`);
+    }
+
+    // Server-side sorting (frontend sort options map 1:1 to these keys).
+    if (filters.sortBy === 'price_asc') {
+      query = query.order('price', { ascending: true });
+    } else if (filters.sortBy === 'price_desc') {
+      query = query.order('price', { ascending: false });
+    } else if (filters.sortBy === 'rating_desc') {
+      query = query.order('rating', { ascending: false, nullsFirst: false });
+    } else {
+      query = query.order('name', { ascending: true });
     }
 
     return query;
   }
 }
 
-/**
- * Cart query builder
- */
 export class CartQueries {
-  /**
-   * Get cart with items and products
-   */
   static async getCartWithItems(cartId: string) {
     const { data, error } = await supabase
       .from('carts')
@@ -93,9 +82,6 @@ export class CartQueries {
     return data;
   }
 
-  /**
-   * Verify cart ownership
-   */
   static async verifyCartOwnership(cartId: string, userId: string) {
     const { data, error } = await supabase
       .from('carts')
@@ -109,13 +95,7 @@ export class CartQueries {
   }
 }
 
-/**
- * Common database operations
- */
 export class DatabaseHelpers {
-  /**
-   * Check if record exists
-   */
   static async recordExists(table: string, field: string, value: string): Promise<boolean> {
     const { data, error } = await supabase
       .from(table)
@@ -127,9 +107,6 @@ export class DatabaseHelpers {
     return !!data;
   }
 
-  /**
-   * Get record count with filters
-   */
   static async getRecordCount(table: string, filters: Record<string, unknown> = {}): Promise<number> {
     let query = supabase.from(table).select('*', { count: 'exact', head: true });
 

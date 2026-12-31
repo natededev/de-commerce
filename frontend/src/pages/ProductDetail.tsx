@@ -1,4 +1,3 @@
-
 import React, { lazy, Suspense, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
@@ -72,7 +71,6 @@ const ProductDetail: React.FC = () => {
         <Toaster />
       </Suspense>
       <div className="container mx-auto px-4 py-8">
-        {/* Breadcrumb */}
         <Button
           variant="ghost"
           onClick={() => navigate(-1)}
@@ -83,22 +81,20 @@ const ProductDetail: React.FC = () => {
         </Button>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-          {/* Product Image */}
           <div className="space-y-4">
             <ProductDetailImage image={product.image} name={product.name} />
           </div>
 
-          {/* Product Info */}
           <div className="space-y-6 flex flex-col">
             <ProductDetailInfo product={product} />
             <ProductDetailDescription description={product.description} />
             <Separator />
-            {/* Quantity and Add to Cart */}
             <div className="space-y-4 flex-shrink-0">
               <ProductDetailQuantity
                 quantity={quantity}
                 setQuantity={setQuantity}
                 disabled={!product.inStock}
+                maxQuantity={Math.max(1, product.stockCount)}
               />
               <ProductDetailActions
                 onAddToCart={handleAddToCart}
