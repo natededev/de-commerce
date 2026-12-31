@@ -1,11 +1,11 @@
 -- Enable Row Level Security (RLS)
 ALTER DATABASE postgres SET "auth.enabled" = true;
 
--- Create users table
+-- Create users table (mirrors Supabase Auth; see 001_auth_hardening.sql
+-- for migrating existing databases)
 CREATE TABLE users (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     email TEXT UNIQUE NOT NULL,
-    password TEXT NOT NULL,
     name TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('USER', 'ADMIN')),
     created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -114,6 +114,12 @@ CREATE TRIGGER update_orders_updated_at
     EXECUTE PROCEDURE update_updated_at_column();
 
 -- Add Row Level Security (RLS) policies
+--
+-- RLS here is defense-in-depth for DIRECT client access (anon/authenticated
+-- keys). Every policy below is SELECT-only: browsers can read their own rows
+-- (and the public catalog), but can never write through the PostgREST API.
+-- All writes flow through the backend, which uses the service-role key and
+-- therefore bypasses RLS entirely.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE carts ENABLE ROW LEVEL SECURITY;
@@ -121,19 +127,21 @@ ALTER TABLE cart_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 
--- Users can read their own data
+-- Users can read their own profile row (role data lives here, so it must
+-- never be writable by regular clients — see prevent_role_self_update below).
 CREATE POLICY "Users can read own data" ON users
     FOR SELECT USING (auth.uid() = id);
 
--- Anyone can read products
+-- Anyone can read products (public catalog; no writes via client keys).
 CREATE POLICY "Anyone can read products" ON products
     FOR SELECT USING (true);
 
--- Users can read their own carts
+-- Users can read their own carts (SELECT-only; cart mutations go through the
+-- backend service role).
 CREATE POLICY "Users can read own carts" ON carts
     FOR SELECT USING (auth.uid() = user_id);
 
--- Users can read their own cart items
+-- Users can read their own cart items, joined through the owning cart.
 CREATE POLICY "Users can read own cart items" ON cart_items
     FOR SELECT USING (
         EXISTS (
@@ -143,11 +151,12 @@ CREATE POLICY "Users can read own cart items" ON cart_items
         )
     );
 
--- Users can read their own orders
+-- Users can read their own orders (SELECT-only; orders are created by the
+-- backend service role inside create_order_from_cart).
 CREATE POLICY "Users can read own orders" ON orders
     FOR SELECT USING (auth.uid() = user_id);
 
--- Users can read their own order items
+-- Users can read their own order items, joined through the owning order.
 CREATE POLICY "Users can read own order items" ON order_items
     FOR SELECT USING (
         EXISTS (
@@ -178,3 +187,54 @@ BEGIN
     RETURN v_cart_id;
 END;
 $$ LANGUAGE plpgsql;
+
+-- ============================================================
+-- Auth mirroring & role protection (Phase A)
+-- ============================================================
+-- public.users mirrors Supabase Auth (auth.users). The backend authorizes
+-- roles from this table; the SELECT-only RLS policy above means regular
+-- client keys cannot change (or even write) their row, and the trigger
+-- below additionally blocks role changes for anything but the service
+-- role — making role self-promotion impossible for regular users.
+
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.users (id, email, name, role)
+  VALUES (
+    NEW.id,
+    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'name', ''),
+    'USER'
+  )
+  ON CONFLICT (id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+CREATE OR REPLACE FUNCTION public.prevent_role_self_update()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF NEW.role IS DISTINCT FROM OLD.role
+     AND COALESCE(auth.role(), '') <> 'service_role' THEN
+    RAISE EXCEPTION 'role can only be changed via the service role';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS prevent_role_self_update ON public.users;
+CREATE TRIGGER prevent_role_self_update
+  BEFORE UPDATE ON public.users
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_role_self_update();
