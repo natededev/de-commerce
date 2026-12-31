@@ -39,6 +39,8 @@ const About = lazy(() => import('@/pages/About'));
 const Contact = lazy(() => import('@/pages/Contact'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 const Settings = lazy(() => import('@/pages/Settings'));
+const Checkout = lazy(() => import('@/pages/Checkout'));
+const OrderConfirmation = lazy(() => import('@/pages/OrderConfirmation'));
 
 /**
  * Query Client Configuration
@@ -109,6 +111,11 @@ const App: React.FC = () => {
                           element={<ProductDetail />}
                         />
                         <Route path="/cart" element={<Cart />} />
+                        <Route path="/checkout" element={<Checkout />} />
+                        <Route
+                          path="/orders/:id"
+                          element={<OrderConfirmation />}
+                        />
                         <Route path="/login" element={<Login />} />
                         <Route path="/register" element={<Register />} />
                         <Route path="/about" element={<About />} />

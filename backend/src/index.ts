@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import productRoutes from './routes/products.routes.js';
 import cartRoutes from './routes/cart.routes.js';
+import orderRoutes from './routes/orders.routes.js';
 // Stripe routes are stubs — payments are intentionally not wired in this demo.
 // import stripeRoutes from './routes/stripe.routes.js';
 
@@ -108,6 +109,7 @@ app.get('/health', (_req: Request, res: Response) => {
 
 app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
+app.use('/api/orders', orderRoutes); // server-computed totals
 // app.use('/api/stripe', stripeRoutes);
 
 app.use(notFound);
