@@ -56,9 +56,9 @@ export const sendRouteError = (
 };
 
 export const notFound = (req: Request, _res: Response, _next: NextFunction) => {
-  const error = new Error(`Route ${req.originalUrl} not found`);
-  (error as Error & { statusCode?: number }).statusCode = 404;
-  _next(error);
+  // Forward as an ApiError so errorHandler answers with a clean 404 JSON
+  // response; a plain Error would be treated as an unexpected 500 failure.
+  _next(new ApiError(404, `Route ${req.originalUrl} not found`));
 };
 
 export const asyncHandler = (

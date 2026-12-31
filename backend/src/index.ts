@@ -99,6 +99,18 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('combined'));
 }
 
+// Root probe (Render's GET/HEAD /): a lightweight 200 so anyone opening the
+// base URL — and platform health probes — get a clean response instead of
+// falling through to the 404 catch-all.
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    success: true,
+    message: 'Natededev E-Commerce API',
+    health: '/health',
+    api: '/api',
+  });
+});
+
 app.get('/health', (_req: Request, res: Response) => {
   res.json({
     success: true,
