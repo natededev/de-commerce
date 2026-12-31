@@ -1,5 +1,3 @@
-// ProductDetailDescription: Component for displaying product description
-
 import React from 'react';
 
 interface ProductDetailDescriptionProps {

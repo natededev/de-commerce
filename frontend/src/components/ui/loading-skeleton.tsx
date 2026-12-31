@@ -1,5 +1,3 @@
-// LoadingSkeleton: Optimized skeleton components for loading states
-
 import React from 'react';
 import { cn } from '@/lib/utils';
 
@@ -16,7 +14,6 @@ export function Skeleton({ className, children }: SkeletonProps) {
   );
 }
 
-// Pre-built skeleton components for common use cases
 export function ProductCardSkeleton() {
   return (
     <div className="bg-card rounded-2xl shadow-sm border border-border/50 p-4 sm:p-6 space-y-4">

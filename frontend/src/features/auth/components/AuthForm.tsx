@@ -1,5 +1,3 @@
-// AuthForm: Authentication form component for login and registration
-
 import React from 'react';
 import { Eye, EyeOff, Mail, Lock, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,7 +17,7 @@ import type { FieldError } from 'react-hook-form';
 interface AuthFormProps {
   mode: 'login' | 'register';
   onModeChange: (mode: 'login' | 'register') => void;
-  onDemoFill?: (fill: (email: string, password: string) => void) => void; // <-- add this
+  onDemoFill?: (fill: (email: string, password: string) => void) => void;
 }
 
 export const AuthForm: React.FC<AuthFormProps> = ({
@@ -33,7 +31,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
     formRegister,
     handleSubmit,
     errors,
-    setValue, // <-- now available
+    setValue,
     onSubmit,
     isLoading,
   } = useAuthForm(mode);
@@ -58,7 +56,6 @@ export const AuthForm: React.FC<AuthFormProps> = ({
 
   return (
     <Card className="w-full max-w-md">
-      {/* Show root error if present */}
       {errors && 'root' in errors && errors.root && (
         <div className="text-red-600 text-sm px-4 pt-4" role="alert">
           {isFieldError(errors.root) ? errors.root.message : String(errors.root)}

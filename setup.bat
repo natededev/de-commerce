@@ -60,9 +60,9 @@ echo.
 echo Next steps:
 echo   1. Start backend:   cd backend && npm run dev
 echo   2. Start frontend:  cd frontend && npm run dev
-echo   3. (Optional) Seed demo data: see SEEDING_GUIDE.md
+echo   3. (Optional) Seed demo data: see docs\SEEDING_GUIDE.md
 echo.
-echo For more info, see README.md and DEVELOPMENT.md
+echo For more info, see README.md and docs\DEVELOPMENT.md
 echo.
 REM --- Extra: Print helpful troubleshooting tips ---
 echo If you encounter issues:

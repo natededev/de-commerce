@@ -14,7 +14,8 @@ DELETE FROM cart_items;
 DELETE FROM carts;
 DELETE FROM order_items;
 DELETE FROM orders;
-DELETE FROM users; -- Clear all users (including those with double-hashed passwords)
+DELETE FROM users; -- public.users mirror rows (orders/carts already cleared above)
+DELETE FROM auth.users; -- Supabase Auth accounts (re-run seed:demo-users after)
 
 -- Remove 3 specific products (choosing higher-priced ones to replace)
 DELETE FROM products WHERE name IN (

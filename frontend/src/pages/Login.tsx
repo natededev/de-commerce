@@ -1,4 +1,3 @@
-// Login page: user authentication form and login logic
 import React, { Suspense, lazy, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/use-auth';
@@ -15,13 +14,13 @@ const DEMO_CREDENTIALS = [
     id: 'admin',
     label: 'Admin',
     email: 'admin@gmail.com',
-    password: 'demo123456', // Note: Use Supabase Auth for actual authentication
+    password: 'demo123456',
   },
   {
     id: 'user',
     label: 'User',
     email: 'user@gmail.com',
-    password: 'demo123456', // Note: Use Supabase Auth for actual authentication
+    password: 'demo123456',
   },
 ];
 
@@ -31,19 +30,16 @@ const Login: React.FC = () => {
   const demoFillRef = React.useRef<((email: string, password: string) => void) | null>(null);
   const navigate = useNavigate();
 
-  // Redirect if user is already logged in
   React.useEffect(() => {
     if (user) {
       navigate('/', { replace: true });
     }
   }, [user, navigate]);
 
-  // Handler for demo credential copy
   const handleDemoCopy = (email: string, password: string) => {
     if (demoFillRef.current) {
       demoFillRef.current(email, password);
     }
-    // Copy to clipboard as well
     navigator.clipboard.writeText(`${email}\n${password}`);
   };
 
@@ -51,7 +47,6 @@ const Login: React.FC = () => {
     <div className="min-h-screen bg-gradient-subtle flex items-center justify-center px-4 relative">
       <Suspense fallback={<div>Loading form…</div>}>
         <div className="w-full max-w-md flex flex-col items-center">
-          {/* Demo Credentials Notification Banner */}
           <div className="mb-4 w-full">
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-800">
               <div className="flex items-center gap-2 mb-2">

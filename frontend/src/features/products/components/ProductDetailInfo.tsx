@@ -1,5 +1,3 @@
-// ProductDetailInfo: Component for displaying product info (category, stock, etc.)
-
 import React from 'react';
 import { Star } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';

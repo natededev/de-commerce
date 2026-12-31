@@ -1,5 +1,3 @@
-// skeleton: UI component for loading skeletons
-
 import { cn } from '@/lib/utils';
 
 function Skeleton({

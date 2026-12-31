@@ -1,5 +1,3 @@
-// ProductDetailFeatures: Component for displaying product features/benefits
-
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Truck, Shield, RotateCcw } from 'lucide-react';

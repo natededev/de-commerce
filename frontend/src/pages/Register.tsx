@@ -1,4 +1,3 @@
-// Register page: user sign-up form and registration logic
 import React, { Suspense, lazy, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/use-auth';
@@ -12,7 +11,6 @@ const Register: React.FC = () => {
   const [mode, setMode] = useState<'login' | 'register'>('register');
   const { user } = useAuth();
 
-  // Redirect if user is already logged in
   if (user) {
     return <Navigate to="/" replace />;
   }

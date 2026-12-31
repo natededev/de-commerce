@@ -1,24 +1,7 @@
 /**
- * Site Configuration — Centralized Application Settings
- *
- * This file defines a comprehensive configuration object that centralizes all site-wide settings for the e-commerce platform, including:
- *   - Branding and company information
- *   - SEO and meta tag configurations
- *   - Navigation structure and routing
- *   - Feature flags and toggles
- *   - Design system colors and theming
- *   - E-commerce-specific settings (shipping, currency, etc.)
- *   - Contact information and business hours
- *   - Legal and compliance information
- *
- * This configuration serves as the single source of truth for all application settings and can be easily customized for different deployments or white-label solutions.
- *
- * CUSTOMIZATION GUIDE:
- *   1. Update developer/company information with your details
- *   2. Modify branding (name, logo, colors) for your project
- *   3. Adjust shipping rates and currency for your target market
- *   4. Update contact information and business hours
- *   5. Configure SEO settings for your domain
+ * siteConfig — single source of truth for site-wide settings: branding,
+ * navigation, SEO, shipping, currency, and feature flags. Components read
+ * from here instead of hardcoding values.
  */
 
 import type { NavigationItem } from '@/types';
@@ -30,19 +13,14 @@ import type { NavigationItem } from '@/types';
  * Reviewers can click the copy icon to autofill the login form with these credentials:
  *   - Admin: admin@gmail.com / demo123456
  *   - User: user@gmail.com / demo123456
- * 
- * Note: New user registration requires email confirmation. Demo accounts are 
+ *
+ * Note: New user registration requires email confirmation. Demo accounts are
  * pre-verified for immediate access.
- * 
+ *
  * Credentials are also copied to clipboard for convenience.
  */
 export const siteConfig = {
-  /**
-   * Trust Indicators
-   *
-   * Key selling points and trust signals displayed throughout the site
-   * to build customer confidence and reduce purchase anxiety.
-   */
+  /** Key selling points shown on the home page and in the footer. */
   trust: {
     secureShoppingTitle: 'Secure Shopping',
     secureShoppingDesc: 'SSL Protected',
@@ -54,12 +32,8 @@ export const siteConfig = {
     qualityDesc: 'Curated Selection',
   },
 
-  /**
-   * Site Information
-   *
-   * Core branding and identity information for the e-commerce site.
-   * CUSTOMIZE: Update name, description, and URLs for your project.
-   */
+  // Branding and identity. `url`/`ogImage` are placeholders — set them to
+  // the real domain before shipping.
   name: 'DE-Commerce',
   logoText: 'DE',
   logoImage: '', // Set to image URL to use image instead of text
@@ -71,12 +45,8 @@ export const siteConfig = {
   url: 'https://your-domain.com',
   ogImage: 'https://your-domain.com/og-image.png',
 
-  /**
-   * Developer/Company Information
-   *
-   * Information about the developer or company behind the project.
-   * CUSTOMIZE: Replace with your actual information.
-   */
+  // Placeholder company/contact info consumed by the footer, About, and
+  // Contact pages — swap for real details before shipping a real store.
   company: {
     name: 'DE-Commerce Team',
     email: 'contact@de-commerce.com',
@@ -100,13 +70,6 @@ export const siteConfig = {
       'Empowering businesses and developers to create stunning, high-performance e-commerce experiences that drive growth and delight customers.',
   },
 
-  /**
-   * Contact Information
-   *
-   * Customer service and business contact details including
-   * operating hours and multiple contact methods.
-   * CUSTOMIZE: Update with your actual contact information.
-   */
   contact: {
     email: 'support@de-commerce.com',
     phone: '+1 (555) 123-4567',
@@ -130,19 +93,11 @@ export const siteConfig = {
     },
   },
 
-  /**
-   * Design System - Colors
-   *
-   * CSS variable-based color system that supports theming and
-   * maintains consistency across the application. Colors are
-   * defined as HSL values for better color manipulation.
-   * CUSTOMIZE: Update colors in src/index.css to match your brand.
-   */
+  // Mirrors the HSL CSS variables in src/index.css.
   colors: {
     primary: {
       DEFAULT: 'hsl(var(--primary))',
       foreground: 'hsl(var(--primary-foreground))',
-      // You can customize these CSS variables in src/index.css
     },
     secondary: {
       DEFAULT: 'hsl(var(--secondary))',
@@ -191,12 +146,6 @@ export const siteConfig = {
     },
   },
 
-  /**
-   * Navigation
-   *
-   * Site navigation structure for both main navigation and footer.
-   * CUSTOMIZE: Update navigation items based on your site structure.
-   */
   navigation: {
     main: [
       { name: 'Home', href: '/' },
@@ -210,21 +159,11 @@ export const siteConfig = {
       { name: 'Products', href: '/products' },
       { name: 'Contact', href: '/contact' },
       { name: 'Cart', href: '/cart' },
-      { name: 'Privacy Policy', href: '/privacy', disabled: true },
-      { name: 'Terms of Service', href: '/terms', disabled: true },
-      { name: 'Shipping Info', href: '/shipping', disabled: true },
-      { name: 'Returns', href: '/returns', disabled: true },
-      { name: 'FAQ', href: '/faq', disabled: true },
     ] as NavigationItem[],
   },
 
-  /**
-   * Features
-   *
-   * Feature flags that control which functionality is enabled
-   * in the application. Useful for gradual rollouts and A/B testing.
-   * CUSTOMIZE: Enable/disable features based on your requirements.
-   */
+  // Feature flags. `false` means the UI for it does not exist yet — don't
+  // advertise it as live.
   features: {
     auth: true,
     cart: true,
@@ -233,18 +172,9 @@ export const siteConfig = {
     search: true,
     filters: true,
     pagination: true,
-    newsletter: true,
     socialLogin: false,
-    multiCurrency: true, // Enable multi-currency support
   },
 
-  /**
-   * SEO Configuration
-   *
-   * Search engine optimization settings including meta tags,
-   * Open Graph data, and Twitter Card configurations.
-   * CUSTOMIZE: Update with your actual domain and social handles.
-   */
   seo: {
     titleTemplate: '%s | DE-Commerce',
     defaultTitle: 'DE-Commerce - Modern Online Store',
@@ -272,13 +202,6 @@ export const siteConfig = {
     },
   },
 
-  /**
-   * Legal Information
-   *
-   * Legal pages and compliance information including
-   * copyright notices and policy URLs.
-   * CUSTOMIZE: Update with your company information.
-   */
   legal: {
     companyName: 'DE-Commerce Team',
     copyright: '© 2025 DE-Commerce. All rights reserved.',
@@ -289,90 +212,30 @@ export const siteConfig = {
   },
 
   /**
-   * Currency and Localization
+   * Currency (D2: USD-only)
    *
-   * Currency settings for international e-commerce support.
-   * CUSTOMIZE: Update with your target market currencies.
+   * The store prices and settles in US dollars. Formatting lives in
+   * `lib/currency.ts` (`formatCurrency`) — the single money formatter.
    */
   currency: {
-    default: 'NGN',
-    supported: [
-      { code: 'USD', symbol: '$', position: 'before', name: 'US Dollar' },
-      { code: 'NGN', symbol: '₦', position: 'before', name: 'Nigerian Naira' },
-      { code: 'EUR', symbol: '€', position: 'before', name: 'Euro' },
-      { code: 'GBP', symbol: '£', position: 'before', name: 'British Pound' },
-      {
-        code: 'CAD',
-        symbol: 'C$',
-        position: 'before',
-        name: 'Canadian Dollar',
-      },
-      {
-        code: 'AUD',
-        symbol: 'A$',
-        position: 'before',
-        name: 'Australian Dollar',
-      },
-    ],
-    position: 'before', // "before" or "after"
+    code: 'USD',
+    symbol: '$',
   },
 
-  /**
-   * Shipping Configuration
-   *
-   * Shipping rates and thresholds for different shipping methods.
-   * Used throughout the cart and checkout process.
-   * CUSTOMIZE: Update with your actual shipping rates.
-   */
   shipping: {
     freeShippingThreshold: 50,
     defaultShippingCost: 5.99,
     expressShippingCost: 15.99,
     internationalShippingCost: 25.99,
-    // Currency-specific shipping rates
-    rates: {
-      USD: {
-        freeThreshold: 50,
-        standard: 5.99,
-        express: 15.99,
-        international: 25.99,
-      },
-      NGN: {
-        freeThreshold: 25000,
-        standard: 1500,
-        express: 5000,
-        international: 15000,
-      },
-      EUR: {
-        freeThreshold: 45,
-        standard: 5.5,
-        express: 14.5,
-        international: 23.5,
-      },
-    },
   },
 
-  /**
-   * Pagination Settings
-   *
-   * Configuration for paginated content like product listings.
-   * Controls how many items are shown per page and navigation.
-   */
   pagination: {
     productsPerPage: 12,
     maxPagesToShow: 5,
   },
 
-  /**
-   * Development Settings
-   *
-   * Configuration for development and testing features.
-   * CUSTOMIZE: Adjust based on your development needs.
-   */
   development: {
-    useMocks: false, // Set to false in production
-    apiDelay: 0, // No simulated delay for production
-    enableDebugLogs: import.meta.env.DEV, // Only enable in development
+    enableDebugLogs: import.meta.env.DEV,
   },
 } as const;
 

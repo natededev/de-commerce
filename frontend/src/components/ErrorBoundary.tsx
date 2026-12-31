@@ -1,5 +1,3 @@
-// ErrorBoundary: Component to catch and handle React errors gracefully
-
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
@@ -26,7 +24,7 @@ export class ErrorBoundary extends Component<Props, State> {
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('ErrorBoundary caught an error:', error, errorInfo);
 
-    // In production, you would send this to an error reporting service
+    // Wire up an error reporting service (e.g., Sentry) here when needed.
     if (import.meta.env.PROD) {
       // Example: sendErrorToService(error, errorInfo);
     }

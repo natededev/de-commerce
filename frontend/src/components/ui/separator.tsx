@@ -1,5 +1,3 @@
-// separator: UI component for separators/dividers
-
 import * as React from 'react';
 import * as SeparatorPrimitive from '@radix-ui/react-separator';
 

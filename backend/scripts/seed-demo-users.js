@@ -11,7 +11,6 @@
 import { createClient } from '@supabase/supabase-js'
 import dotenv from 'dotenv'
 
-// Load environment variables
 dotenv.config()
 
 const supabaseUrl = process.env.SUPABASE_URL
@@ -23,7 +22,6 @@ if (!supabaseUrl || !supabaseServiceKey) {
   process.exit(1)
 }
 
-// Create Supabase admin client
 const supabase = createClient(supabaseUrl, supabaseServiceKey, {
   auth: {
     autoRefreshToken: false,
@@ -52,6 +50,45 @@ const demoUsers = [
   }
 ]
 
+// Phase A: authorization roles are read from public.users, never from JWT
+// user_metadata (which is client-writable). The handle_new_user trigger
+// mirrors every signup as 'USER'; this helper keeps demo account roles in
+// sync via the service-role client.
+async function ensureUserRole(email, role) {
+  const { data, error } = await supabase.auth.admin.listUsers()
+  if (error) {
+    console.error(`❌ Could not list auth users to sync role for ${email}:`, error.message)
+    return
+  }
+  const authUser = (data?.users ?? []).find(u => u.email === email)
+  if (!authUser) {
+    console.warn(`⚠️  Auth user ${email} not found; skipping role sync`)
+    return
+  }
+
+  const { error: updateError } = await supabase
+    .from('users')
+    .update({ role })
+    .eq('id', authUser.id)
+
+  if (updateError) {
+    console.error(`❌ Failed to set role for ${email}:`, updateError.message)
+    return
+  }
+
+  const { data: row } = await supabase
+    .from('users')
+    .select('id, role')
+    .eq('id', authUser.id)
+    .maybeSingle()
+
+  if (!row) {
+    console.warn(`⚠️  No public.users row for ${email} — run 001_auth_hardening.sql first`)
+    return
+  }
+  console.log(`✅ ${email} role confirmed as ${row.role} in public.users`)
+}
+
 async function seedDemoUsers() {
   console.log('🌱 Creating demo users for reviewer testing...\n')
 
@@ -59,7 +96,6 @@ async function seedDemoUsers() {
     try {
       console.log(`Creating user: ${userData.email}`)
       
-      // Create user using admin API (bypasses email confirmation)
       const { data, error } = await supabase.auth.admin.createUser({
         email: userData.email,
         password: userData.password,
@@ -84,7 +120,11 @@ async function seedDemoUsers() {
       console.error(`❌ Error creating ${userData.email}:`, err.message)
     }
     
-    console.log('') // Empty line for readability
+    // Phase A: sync the DB role for this demo account (ADMIN for the admin
+    // user, USER for the regular user).
+    await ensureUserRole(userData.email, userData.user_metadata.role)
+
+    console.log('')
   }
 
   console.log('🎉 Demo user seeding completed!')
@@ -94,7 +134,6 @@ async function seedDemoUsers() {
   console.log('\n🔗 Login at: http://localhost:8080/login')
 }
 
-// Run the seeding
 seedDemoUsers()
   .then(() => {
     console.log('\n✅ Seeding completed successfully')

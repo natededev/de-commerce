@@ -67,7 +67,7 @@
     "fullstack",
     "monorepo"
   ],
-  "author": "Your Name",
+  "author": "Natededev",
   "license": "MIT",
   "dependencies": {
     "@supabase/supabase-js": "^2.91.0",

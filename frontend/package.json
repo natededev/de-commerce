@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "author": "Natededev",
   "scripts": {
     "build": "vite build",
     "build:dev": "vite build --mode development",
