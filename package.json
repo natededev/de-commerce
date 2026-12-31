@@ -53,7 +53,8 @@
     "prettier": "^3.6.2",
     "rimraf": "^6.0.1",
     "supabase": "^2.72.8",
-    "tsx": "^4.20.3"
+    "tsx": "^4.20.3",
+    "typescript-eslint": "^8.37.0"
   },
   "engines": {
     "node": ">=18.0.0",
@@ -71,10 +72,12 @@
   "license": "MIT",
   "dependencies": {
     "@supabase/supabase-js": "^2.91.0",
-    "jose": "^6.0.12",
-    "typescript-eslint": "^8.37.0"
+    "jose": "^6.0.12"
   },
   "overrides": {
-    "tar": "7.5.6"
+    "tar": "^8.2.3",
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "^6.1.6"
+    }
   }
 }
