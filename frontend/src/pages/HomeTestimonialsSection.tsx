@@ -1,4 +1,3 @@
-// HomeTestimonialsSection: displays testimonials for the home page
 import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Star } from 'lucide-react';

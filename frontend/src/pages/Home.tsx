@@ -7,7 +7,6 @@
  *   - Lazy-loaded sections for performance optimization
  *   - Featured products showcase
  *   - Trust indicators and social proof
- *   - Newsletter signup for lead generation
  *
  * Uses React Helmet for dynamic SEO management and React.lazy for optimal performance and user experience.
  */
@@ -19,31 +18,20 @@ import { ArrowRight, Award, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
-// Lazy-load product list for performance
 const ProductList = lazy(() =>
   import('@/features/products/components/ProductList').then(module => ({
     default: module.ProductList,
   }))
 );
 
-// Import site-wide config for branding and SEO
 import { siteConfig } from '@/config/site';
 
-// Lazy-load page sections for code splitting and performance
 const FeaturesSection = lazy(() => import('./HomeFeaturesSection'));
 const TestimonialsSection = lazy(() => import('./HomeTestimonialsSection'));
-const NewsletterSection = lazy(() => import('./HomeNewsletterSection'));
 
-/**
- * Home Component
- *
- * Renders the main landing page with all sections and SEO optimization.
- * Uses lazy loading to improve initial page load performance.
- */
 const Home: React.FC = () => {
   return (
     <>
-      {/* SEO Meta Tags and Structured Data */}
       <Helmet>
         <title>{siteConfig.name}</title>
         <meta name="description" content={siteConfig.description} />
@@ -51,7 +39,6 @@ const Home: React.FC = () => {
         <meta name="robots" content="index, follow" />
         <meta name="theme-color" content="#ffffff" />
 
-        {/* Open Graph tags for social media sharing */}
         <meta property="og:title" content={siteConfig.seo.defaultTitle} />
         <meta
           property="og:description"
@@ -62,7 +49,6 @@ const Home: React.FC = () => {
         <meta property="og:url" content={siteConfig.url} />
         <meta property="og:site_name" content={siteConfig.name} />
 
-        {/* Twitter Card tags for Twitter sharing */}
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={siteConfig.seo.defaultTitle} />
         <meta
@@ -74,12 +60,9 @@ const Home: React.FC = () => {
         <meta name="twitter:creator" content={siteConfig.seo.twitter.handle} />
       </Helmet>
 
-      {/* Hero Section - Main value proposition and CTA */}
       <section className="relative py-24 bg-gradient-to-br from-background via-background to-muted/20 overflow-hidden text-center">
-        {/* Background pattern for visual interest */}
         <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
         <div className="container mx-auto px-4 relative z-10">
-          {/* Premium quality badge */}
           <Badge
             variant="secondary"
             className="mb-6 px-4 py-2 text-sm font-medium"
@@ -88,17 +71,14 @@ const Home: React.FC = () => {
             Premium Quality Guaranteed
           </Badge>
 
-          {/* Main headline */}
           <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold mb-6 sm:mb-8 leading-tight">
             DE-Commerce
           </h1>
 
-          {/* Value proposition */}
           <p className="text-lg sm:text-xl text-muted-foreground mb-8 sm:mb-12 max-w-3xl mx-auto leading-relaxed px-4">
             {siteConfig.description}
           </p>
 
-          {/* Call-to-action buttons */}
           <div
             className="flex flex-col sm:flex-row gap-4 justify-center mb-12 sm:mb-16 min-h-20 px-4"
             style={{ minHeight: '5rem' }}
@@ -127,7 +107,6 @@ const Home: React.FC = () => {
             </Link>
           </div>
 
-          {/* Trust Indicators - Social proof and guarantees */}
           <div className="flex flex-wrap justify-center items-center gap-4 sm:gap-8 text-sm text-muted-foreground px-4">
             <div className="flex items-center space-x-2">
               <CheckCircle className="h-4 w-4 text-success" />
@@ -146,7 +125,6 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* Features Section - Lazy loaded for performance */}
       <div style={{ minHeight: 400 }}>
         <Suspense
           fallback={<div className="py-20 text-center">Loading features…</div>}
@@ -155,10 +133,8 @@ const Home: React.FC = () => {
         </Suspense>
       </div>
 
-      {/* Featured Products Section */}
       <section className="py-20 bg-muted/30">
         <div className="container mx-auto px-4">
-          {/* Section header */}
           <div className="flex items-center justify-between mb-16">
             <div>
               <h2 className="text-4xl font-bold mb-4">Featured Products</h2>
@@ -177,16 +153,14 @@ const Home: React.FC = () => {
             </Link>
           </div>
 
-          {/* Product list with loading state */}
           <Suspense
             fallback={
               <div className="py-20 text-center">Loading products…</div>
             }
           >
-            <ProductList />
+            <ProductList pageSize={8} featured />
           </Suspense>
 
-          {/* Mobile CTA button */}
           <div className="text-center mt-12">
             <Link
               to="/products"
@@ -201,7 +175,6 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* Testimonials Section - Lazy loaded for performance */}
       <div style={{ minHeight: 400 }}>
         <Suspense
           fallback={
@@ -209,17 +182,6 @@ const Home: React.FC = () => {
           }
         >
           <TestimonialsSection />
-        </Suspense>
-      </div>
-
-      {/* Newsletter Section - Lazy loaded for performance */}
-      <div style={{ minHeight: 300 }}>
-        <Suspense
-          fallback={
-            <div className="py-20 text-center">Loading newsletter…</div>
-          }
-        >
-          <NewsletterSection />
         </Suspense>
       </div>
     </>

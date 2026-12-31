@@ -1,19 +1,3 @@
-/**
- * Main Site Header Component
- *
- * Provides the primary navigation and branding for the e-commerce site.
- * This component handles:
- * - Site branding and logo display
- * - Main navigation menu with dropdown support
- * - Search functionality
- * - Shopping cart access with item count
- * - User authentication status and actions
- * - Responsive design with mobile menu
- * - Top bar with shipping and contact information
- *
- * The header is sticky and includes backdrop blur effects for modern UX.
- */
-
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -28,29 +12,25 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+} from '@/components/ui/dropdown-menu';
 import { useCart } from '@/features/cart/hooks/use-cart';
 import { useAuth } from '@/features/auth/hooks/use-auth';
-// Import site-wide config for branding, logo, and company info
 import { siteConfig } from '@/config/site';
 import { getMainNavigation } from '@/lib/site-utils';
-import { CurrencySelector } from '@/components/currency/CurrencySelector';
 
-/**
- * Header Component
- *
- * Renders the main site header with navigation, search, cart, and user actions.
- * Uses responsive design to adapt to different screen sizes.
- */
 export const Header: React.FC = () => {
-  // Get cart item count and user info from context
   const { getItemCount } = useCart();
   const { user, logout } = useAuth();
   const location = useLocation();
 
-  // State for mobile menu and search bar focus
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
   const [isSearchFocused, setIsSearchFocused] = React.useState(false);
-  const [isUserMenuOpen, setIsUserMenuOpen] = React.useState(false);
 
   const cartItemCount = getItemCount();
   const navigate = useNavigate();
@@ -66,27 +46,27 @@ export const Header: React.FC = () => {
     setSearchQuery('');
   };
 
-  // Close user menu when clicking outside
+  // Close the mobile menu with Escape and return focus to its toggle button.
+  const mobileMenuButtonRef = React.useRef<HTMLButtonElement>(null);
+  const mobileMenuId = 'mobile-navigation-menu';
+
   React.useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Element;
-      if (isUserMenuOpen && !target.closest('[data-user-menu]')) {
-        setIsUserMenuOpen(false);
+    if (!isMobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+        mobileMenuButtonRef.current?.focus();
       }
     };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isUserMenuOpen]);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileMenuOpen]);
 
   return (
-    // Sticky header with backdrop blur for modern glass effect
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
-      {/* Top Bar: displays shipping and contact info */}
       <div className="bg-primary text-primary-foreground py-2">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between text-xs">
-            {/* Shipping and returns info */}
             <div className="flex items-center space-x-4">
               <span>
                 Free shipping on orders over $
@@ -95,7 +75,6 @@ export const Header: React.FC = () => {
               <span>•</span>
               <span>30-day returns</span>
             </div>
-            {/* Contact info (phone/email) for desktop */}
             <div className="hidden md:flex items-center space-x-4">
               <a
                 href={`tel:${siteConfig.contact.phone}`}
@@ -117,10 +96,8 @@ export const Header: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Header: logo, navigation, search, cart, user */}
       <div className="container mx-auto px-4">
         <div className="flex h-20 items-center justify-between">
-          {/* Logo: shows image if set, otherwise text */}
           <Link
             to="/"
             className="flex items-center space-x-3 group mr-4 md:mr-6 lg:mr-8"
@@ -138,11 +115,9 @@ export const Header: React.FC = () => {
                   {siteConfig.logoText}
                 </div>
               )}
-              {/* Accent dot on logo for visual interest */}
               <div className="absolute -bottom-1 -right-1 h-4 w-4 bg-accent rounded-full border-2 border-background"></div>
             </div>
             <div className="flex flex-col">
-              {/* Site name and tagline */}
               <span className="text-xl sm:text-2xl font-bold tracking-tight">
                 {siteConfig.name}
               </span>
@@ -152,8 +127,6 @@ export const Header: React.FC = () => {
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
-          {/* Desktop navigation menu with dropdown support */}
           <nav
             className="hidden lg:flex items-center space-x-8"
             aria-label="Main navigation"
@@ -171,12 +144,10 @@ export const Header: React.FC = () => {
                     {...(isActive ? { 'aria-current': 'page' } : {})}
                   >
                     <span>{item.name}</span>
-                    {/* Show dropdown arrow for Products */}
                     {item.name === 'Products' && (
                       <ChevronDown className="h-3 w-3" />
                     )}
                   </Link>
-                  {/* Products dropdown menu */}
                   {item.name === 'Products' && (
                     <div className="absolute top-full left-0 mt-2 w-64 bg-popover border rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
                       <div className="p-4 space-y-2">
@@ -216,8 +187,6 @@ export const Header: React.FC = () => {
             })}
           </nav>
 
-          {/* Search Bar */}
-          {/* Desktop search bar with focus animation */}
           <form
             onSubmit={handleSearchSubmit}
             className="hidden md:flex flex-1 max-w-lg mx-8"
@@ -237,19 +206,11 @@ export const Header: React.FC = () => {
             onFocus={() => setIsSearchFocused(true)}
             onBlur={() => setIsSearchFocused(false)}
           />
-              {/* Search icon */}
               <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
             </div>
           </form>
 
-          {/* Right Side Actions */}
-          {/* Cart, user menu, and mobile menu button */}
           <div className="flex items-center space-x-2">
-            {/* Currency Selector Dropdown (desktop only) */}
-            <div className="hidden lg:block">
-              <CurrencySelector className="w-32" />
-            </div>
-            {/* Cart button with item count badge */}
             <Link to="/cart" className="relative" aria-label="View cart">
               <Button variant="ghost" size="icon" aria-label="View cart">
                 <ShoppingCart className="h-5 w-5" />
@@ -262,53 +223,36 @@ export const Header: React.FC = () => {
                   </Badge>
                 )}
               </Button>
+              {/* Announce cart count changes to screen readers */}
+              <span className="sr-only" aria-live="polite" aria-atomic="true">
+                {cartItemCount === 0
+                  ? 'Cart is empty'
+                  : `${cartItemCount} ${cartItemCount === 1 ? 'item' : 'items'} in cart`}
+              </span>
             </Link>
-            {/* User menu: shows sign in or user icon */}
+            {/* User menu: Radix DropdownMenu for keyboard + screen-reader a11y */}
             {user ? (
-              <div className="relative" data-user-menu>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="User menu"
-                  onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                >
-                  <User className="h-5 w-5" />
-                </Button>
-                {/* User dropdown menu */}
-                {isUserMenuOpen && (
-                  <div className="absolute top-full right-0 mt-2 w-48 bg-popover border rounded-lg shadow-lg z-50">
-                    <div className="p-2 space-y-1">
-                      <div className="px-3 py-2 text-sm font-medium text-muted-foreground border-b">
-                        {user.name}
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full justify-start"
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          navigate('/settings');
-                        }}
-                      >
-                        <Settings className="h-4 w-4 mr-2" />
-                        Settings
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full justify-start text-destructive hover:text-destructive"
-                        onClick={() => {
-                          logout();
-                          setIsUserMenuOpen(false);
-                        }}
-                      >
-                        <LogOut className="h-4 w-4 mr-2" />
-                        Logout
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label="User menu">
+                    <User className="h-5 w-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuLabel>{user.name}</DropdownMenuLabel>
+                  <DropdownMenuItem onSelect={() => navigate('/settings')}>
+                    <Settings className="h-4 w-4 mr-2" />
+                    Settings
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onSelect={() => logout()}
+                  >
+                    <LogOut className="h-4 w-4 mr-2" />
+                    Logout
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : (
               <Link to="/login" aria-label="Sign in">
                 <Button variant="ghost" className="hidden sm:flex">
@@ -316,27 +260,26 @@ export const Header: React.FC = () => {
                 </Button>
               </Link>
             )}
-            {/* Mobile menu toggle button */}
             <Button
+              ref={mobileMenuButtonRef}
               variant="ghost"
               size="icon"
               className="lg:hidden"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls={mobileMenuId}
             >
               <Menu className="h-5 w-5" />
             </Button>
           </div>
         </div>
 
-        {/* Mobile Menu: navigation and search for small screens */}
         {isMobileMenuOpen && (
-          <div className="lg:hidden border-t py-6 bg-background/95 backdrop-blur">
-            {/* Currency Selector for mobile */}
-            <div className="mb-4">
-              <CurrencySelector className="w-full" />
-            </div>
-            {/* Mobile navigation links */}
+          <div
+            id={mobileMenuId}
+            className="lg:hidden border-t py-6 bg-background/95 backdrop-blur"
+          >
             <nav
               className="flex flex-col space-y-3 mb-6"
               aria-label="Mobile navigation"
@@ -352,7 +295,6 @@ export const Header: React.FC = () => {
                 </Link>
               ))}
             </nav>
-            {/* Mobile search bar and auth buttons */}
             <div className="space-y-4">
               <form onSubmit={handleSearchSubmit} className="relative">
                 <Input
@@ -366,9 +308,8 @@ export const Header: React.FC = () => {
                   onChange={e => setSearchQuery(e.target.value)}
                 />
                 <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-              </div>
+              </form>
 
-              {/* Mobile auth buttons */}
               {!user && (
                 <div className="flex flex-col space-y-2">
                   <Link

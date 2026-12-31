@@ -1,5 +1,3 @@
-// HomeFeaturesSection — Displays feature cards for the home page
-// Renders a grid of key selling points and trust signals for the e-commerce site.
 import React from 'react';
 import { Shield, Truck, Users, Clock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';

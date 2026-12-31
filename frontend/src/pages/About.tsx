@@ -1,16 +1,11 @@
-// About Page — Company Values, Team, Stats, and Mission
-//
-// This page displays:
-//   - Company values for display
-//   - Team members (expandable for more people)
-//   - Key company stats for social proof
-//   - Main about page layout and mission
-//
-// Imports site-wide config for company info and branding.
+// Marketing page — the values, team, and stats below are placeholder demo
+// content, not real data.
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
 import { Award, Shield, Target, Zap, CheckCircle, Heart } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { siteConfig } from '@/config/site';
 
@@ -78,7 +73,6 @@ const About: React.FC = () => {
         <meta name="twitter:creator" content={siteConfig.seo.twitter.handle} />
       </Helmet>
       <div className="space-y-24">
-        {/* Hero Section */}
         <section className="relative py-24 bg-gradient-hero">
           <div className="container mx-auto px-4 text-center">
             <Badge
@@ -97,7 +91,6 @@ const About: React.FC = () => {
           </div>
         </section>
 
-        {/* Mission Section */}
         <section className="py-20">
           <div className="container mx-auto px-4">
             <div
@@ -145,7 +138,6 @@ const About: React.FC = () => {
           </div>
         </section>
 
-        {/* Values Section */}
         <section className="py-20 bg-muted/30">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
@@ -181,7 +173,6 @@ const About: React.FC = () => {
           </div>
         </section>
 
-        {/* Stats Section */}
         <section className="py-20">
           <div className="container mx-auto px-4">
             <div
@@ -202,7 +193,6 @@ const About: React.FC = () => {
           </div>
         </section>
 
-        {/* Team Section */}
         <section className="py-20 bg-muted/30">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16">
@@ -243,7 +233,6 @@ const About: React.FC = () => {
           </div>
         </section>
 
-        {/* Contact CTA */}
         <section className="py-20 bg-primary text-primary-foreground">
           <div className="container mx-auto px-4 text-center">
             <h2 className="text-4xl font-bold mb-4">
@@ -254,24 +243,25 @@ const About: React.FC = () => {
               living spaces with our curated products.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a
-                href="/products"
-                className="inline-block"
-                aria-label="Explore Products"
+              <Button
+                asChild
+                size="lg"
+                className="bg-white text-primary hover:bg-white/90"
               >
-                <button className="bg-white text-primary px-8 py-4 rounded-lg font-semibold hover:bg-white/90 transition-colors" aria-label="Explore Products">
+                <Link to="/products" aria-label="Explore Products">
                   Explore Products
-                </button>
-              </a>
-              <a
-                href="/contact"
-                className="inline-block"
-                aria-label="Get in Touch"
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-2 border-white text-white hover:bg-white hover:text-primary"
               >
-                <button className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white hover:text-primary transition-colors" aria-label="Get in Touch">
+                <Link to="/contact" aria-label="Get in Touch">
                   Get in Touch
-                </button>
-              </a>
+                </Link>
+              </Button>
             </div>
           </div>
         </section>

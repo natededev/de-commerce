@@ -35,11 +35,9 @@ export const Footer: React.FC = () => {
       style={{ minHeight: '14rem', minBlockSize: '14rem', blockSize: 'auto' }}
       aria-label="Site Footer"
     >
-      {/* Trust Indicators */}
       <div className="bg-muted/30 py-8">
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {/* Trust indicators are now config-driven for full boilerplate flexibility */}
             <div className="flex items-center space-x-3">
               <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
                 <Shield className="w-5 h-5 text-primary" />
@@ -96,10 +94,8 @@ export const Footer: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Footer */}
       <div className="container mx-auto px-4 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12">
-          {/* Contact Info */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           <div className="lg:col-span-2 space-y-6">
             <h3 className="text-lg font-semibold">Contact Us</h3>
             <div className="space-y-4 text-sm text-muted-foreground">
@@ -161,61 +157,22 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Quick Links */}
           <div className="space-y-6">
             <h3 className="text-lg font-semibold">Quick Links</h3>
             <nav className="space-y-3" aria-label="Footer quick links">
-              {footerNav.slice(0, 5).map(item =>
-                'disabled' in item && item.disabled ? (
-                  <span
-                    key={item.href}
-                    className="block text-sm text-muted-foreground/70 cursor-not-allowed"
-                    title="Coming soon"
-                  >
-                    {item.name}
-                  </span>
-                ) : (
-                  <Link
-                    key={item.href}
-                    to={item.href}
-                    className="block text-sm text-muted-foreground hover:text-primary transition-colors"
-                    aria-label={item.name ? item.name : item.href}
-                  >
-                    {item.name || <span className="sr-only">{item.href}</span>}
-                  </Link>
-                )
-              )}
+              {footerNav.map(item => (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  className="block text-sm text-muted-foreground hover:text-primary transition-colors"
+                  aria-label={item.name || item.href}
+                >
+                  {item.name || <span className="sr-only">{item.href}</span>}
+                </Link>
+              ))}
             </nav>
           </div>
 
-          {/* Support */}
-          <div className="space-y-6">
-            <h3 className="text-lg font-semibold">Support</h3>
-            <nav className="space-y-3" aria-label="Footer support links">
-              {footerNav.slice(5, 9).map(item =>
-                'disabled' in item && item.disabled ? (
-                  <span
-                    key={item.href}
-                    className="block text-sm text-muted-foreground/70 cursor-not-allowed"
-                    title="Coming soon"
-                  >
-                    {item.name}
-                  </span>
-                ) : (
-                  <Link
-                    key={item.href}
-                    to={item.href}
-                    className="block text-sm text-muted-foreground hover:text-primary transition-colors"
-                    aria-label={item.name || item.href}
-                  >
-                    {item.name || <span className="sr-only">{item.href}</span>}
-                  </Link>
-                )
-              )}
-            </nav>
-          </div>
-
-          {/* Company Info */}
           <div className="space-y-6">
             <div className="flex items-center space-x-3 justify-end">
               <div className="relative">
@@ -305,25 +262,8 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Bar */}
         <div className="border-t mt-12 pt-8 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-          <div className="flex flex-col md:flex-row items-center space-y-2 md:space-y-0 md:space-x-6">
-            <p className="text-sm text-muted-foreground">{getCopyright()}</p>
-            <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-              <span
-                className="text-muted-foreground/70 cursor-not-allowed"
-                title="Coming soon"
-              >
-                Privacy Policy
-              </span>
-              <span
-                className="text-muted-foreground/70 cursor-not-allowed"
-                title="Coming soon"
-              >
-                Terms of Service
-              </span>
-            </div>
-          </div>
+          <p className="text-sm text-muted-foreground">{getCopyright()}</p>
           <div className="flex flex-col md:flex-row items-center space-y-2 md:space-y-0 md:space-x-6">
             <div className="flex items-center space-x-4">
               <Badge variant="outline" className="text-xs">
@@ -336,15 +276,15 @@ export const Footer: React.FC = () => {
               </Badge>
             </div>
             <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-              <span>Developed by</span>
+              <span>Built by</span>
               <a
-                href="https://natede.dev"
+                href="https://github.com/natededev"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-primary hover:underline transition-colors"
-                aria-label="Visit Nate De Developer's portfolio"
+                aria-label="Visit Natededev's GitHub profile"
               >
-                Nate De Developer
+                Natededev
               </a>
             </div>
           </div>

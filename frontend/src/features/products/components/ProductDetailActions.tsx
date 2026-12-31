@@ -1,8 +1,6 @@
-// ProductDetailActions: Component for product detail action buttons (add to cart, buy now, etc.)
-
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, Heart, Share2 } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 
 interface ProductDetailActionsProps {
   onAddToCart: () => void;
@@ -32,14 +30,6 @@ const ProductDetailActionsComponent: React.FC<ProductDetailActionsProps> = ({
         className="flex-1 w-full h-12 text-base font-medium"
       >
         Buy Now
-      </Button>
-    </div>
-    <div className="flex gap-2">
-      <Button variant="outline" size="icon" className="h-12 w-12">
-        <Heart className="h-5 w-5" />
-      </Button>
-      <Button variant="outline" size="icon" className="h-12 w-12">
-        <Share2 className="h-5 w-5" />
       </Button>
     </div>
   </div>

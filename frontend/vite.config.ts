@@ -1,80 +1,67 @@
-/**
- * Vite Configuration - Build Tool and Development Server Setup
- *
- * Configures Vite for optimal development and production builds:
- * - React plugin for JSX support and Fast Refresh
- * - Path aliases for clean imports (@/ points to src/)
- * - Development server configuration
- * - Build optimization with code splitting
- * - Bundle analysis and performance tuning
- *
- * This configuration ensures fast development experience and
- * optimized production builds with proper code splitting.
- */
-
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
 
-export default defineConfig({
-  // Plugins for framework support and development features
+// Bundle analysis and the NODE_ENV define are production-only: running the
+// visualizer on every dev rebuild wastes time, and hardcoding
+// process.env.NODE_ENV = "production" in development breaks Vite's own
+// dev-mode behavior.
+export default defineConfig(({ mode }) => ({
   plugins: [
-    react(), // Enables React Fast Refresh and JSX transformation
-    visualizer({
-      filename: 'stats.html',
-      open: false,
-      gzipSize: true,
-      brotliSize: true,
-    }),
+    react(),
+    ...(mode === 'production'
+      ? [
+          visualizer({
+            filename: 'stats.html',
+            open: false,
+            gzipSize: true,
+            brotliSize: true,
+          }),
+        ]
+      : []),
   ],
 
-  // Path resolution configuration
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'), // Clean import paths with @/ prefix
+      '@': path.resolve(__dirname, './src'),
     },
   },
 
-  // Development server configuration
   server: {
     port: 8080,
-    host: true, // Allows LAN access and auto-increment port if 8080 is in use
+    // host: true allows LAN access and auto-increments the port if 8080 is busy.
+    host: true,
   },
 
-  // Production build configuration
   build: {
-    minify: 'esbuild', // Fast minification using esbuild
-    sourcemap: true, // Generate source maps for debugging
-    cssCodeSplit: true, // Split CSS into separate chunks for better caching
+    minify: 'esbuild',
+    sourcemap: true,
+    cssCodeSplit: true,
 
-    // Rollup configuration for advanced bundling
     rollupOptions: {
       output: {
-        // Manual chunk splitting for better caching and loading performance
+        // Manual chunks keep vendor code in cacheable, rarely-changing files.
         manualChunks: {
-          vendor: ['react', 'react-dom'], // Core React libraries
-          router: ['react-router-dom'], // Routing library
-          ui: [
-            '@radix-ui/react-select',
-            '@radix-ui/react-toast',
-            '@radix-ui/react-tooltip',
-          ], // UI components
-          forms: ['react-hook-form', '@hookform/resolvers', 'zod'], // Form handling
-          icons: ['lucide-react'], // Icon library
+          vendor: ['react', 'react-dom'],
+          router: ['react-router-dom'],
+          ui: ['@radix-ui/react-select', '@radix-ui/react-tooltip'],
+          forms: ['react-hook-form', '@hookform/resolvers', 'zod'],
+          icons: ['lucide-react'],
         },
       },
     },
-    chunkSizeWarningLimit: 1000, // Increase warning threshold for chunk sizes
+    chunkSizeWarningLimit: 1000,
   },
 
-  // Environment variable definitions
-  define: {
-    'process.env.NODE_ENV': '"production"', // Set NODE_ENV for production builds
-  },
+  // Vite already sets NODE_ENV correctly for dev/preview; only pin it for builds.
+  ...(mode === 'production' && {
+    define: {
+      'process.env.NODE_ENV': '"production"',
+    },
+  }),
 
-  // Dependency optimization for faster development
   optimizeDeps: {
-    include: ['react', 'react-dom', 'react-router-dom'], // Pre-bundle these dependencies
+    include: ['react', 'react-dom', 'react-router-dom'],
   },
-});
+}));

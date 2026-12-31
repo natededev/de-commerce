@@ -1,14 +1,12 @@
-// ProductCard: Component for displaying a single product card with actions
-
 import React, { useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCart } from '@/features/cart/hooks/use-cart';
-import { useToast } from '@/components/ui/use-toast';
 import { Product } from '@/types';
 import { siteConfig } from '@/config/site';
 import { ShoppingCart, Star } from 'lucide-react';
-import { PriceDisplay } from '@/components/currency/CurrencySelector';
+import { formatCurrency } from '@/lib/currency';
+import { toast } from 'sonner';
 
 interface ProductCardProps {
   product: Product;
@@ -16,25 +14,21 @@ interface ProductCardProps {
 
 const ProductCardComponent: React.FC<ProductCardProps> = ({ product }) => {
   const { addToCart } = useCart();
-  const { toast } = useToast();
   const [imgError, setImgError] = React.useState(false);
   const [isHovered, setIsHovered] = React.useState(false);
   const [isImageLoading, setIsImageLoading] = React.useState(true);
 
   const handleAddToCart = useCallback(() => {
     if (!product.inStock) {
-      toast({
-        title: 'Out of Stock',
+      toast.error('Out of stock', {
         description: `${product.name} is currently out of stock.`,
-        variant: 'destructive',
       });
       return;
     }
 
     try {
       addToCart(product, 1);
-      toast({
-        title: 'Added to cart',
+      toast.success('Added to cart', {
         description: `${product.name} has been added to your cart.`,
       });
     } catch (err: unknown) {
@@ -47,13 +41,9 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({ product }) => {
       ) {
         message = (err as { message: string }).message;
       }
-      toast({
-        title: 'Error',
-        description: message,
-        variant: 'destructive',
-      });
+      toast.error('Failed to add to cart', { description: message });
     }
-  }, [addToCart, product, toast]);
+  }, [addToCart, product]);
 
   const handleImageError = useCallback(() => {
     setImgError(true);
@@ -84,7 +74,6 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({ product }) => {
       role="group"
       aria-label={`Product: ${product.name}`}
     >
-      {/* Image Container */}
       <div className="relative aspect-square bg-muted/20 overflow-hidden">
         {imgError ? (
           <div
@@ -105,20 +94,16 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({ product }) => {
                 <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin"></div>
               </div>
             )}
-            <picture>
-              <source srcSet={product.image} type="image/webp" />
-              <img
-                src={product.image || fallbackImage}
-                alt={product.name}
-                className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${isImageLoading ? 'opacity-0' : 'opacity-100'}`}
-                onError={handleImageError}
-                onLoad={handleImageLoad}
-                style={{ minHeight: 200 }}
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-            {/* Overlay Actions */}
+            <img
+              src={product.image || fallbackImage}
+              alt={product.name}
+              className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${isImageLoading ? 'opacity-0' : 'opacity-100'}`}
+              onError={handleImageError}
+              onLoad={handleImageLoad}
+              style={{ minHeight: 200 }}
+              loading="lazy"
+              decoding="async"
+            />
             <div
               className={`absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-all duration-300 flex items-center justify-center ${isHovered ? 'opacity-100' : 'opacity-0'}`}
             >
@@ -142,7 +127,6 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({ product }) => {
           </>
         )}
 
-        {/* Rating Badge */}
         {product.rating && (
           <div className="absolute top-3 left-3">
             <Badge
@@ -155,7 +139,6 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({ product }) => {
           </div>
         )}
 
-        {/* Stock Status Badge */}
         {!product.inStock && (
           <div className="absolute top-3 right-3">
             <Badge
@@ -168,7 +151,6 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({ product }) => {
         )}
       </div>
 
-      {/* Content */}
       <div className="flex flex-col flex-1 p-4 sm:p-6 space-y-3">
         <div className="flex-1">
           <h3
@@ -187,11 +169,9 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({ product }) => {
 
         <div className="flex items-center justify-between pt-2">
           <div className="flex flex-col">
-            <PriceDisplay 
-              amount={product.price} 
-              originalCurrency="USD"
-              className="text-xl sm:text-2xl font-bold text-primary"
-            />
+            <span className="text-xl sm:text-2xl font-bold text-primary">
+              {formatCurrency(product.price)}
+            </span>
             {product.inStock && product.price >= siteConfig.shipping.freeShippingThreshold && (
               <span className="text-xs text-muted-foreground">
                 Free shipping
@@ -199,7 +179,6 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({ product }) => {
             )}
           </div>
 
-          {/* Add to Cart Button - Always Visible */}
           <Button
             variant={product.inStock ? 'outline' : 'secondary'}
             size="sm"
